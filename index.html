@@ -249,6 +249,12 @@
   .btn-primary { background: var(--blue); color: #fff; }
   .btn-primary:disabled { background: var(--line); color: var(--gray); cursor: default; }
   .btn-ghost { background: none; border: 1px solid var(--line); color: var(--muted); flex: 0 0 auto; width: 50px; font-size: 18px; }
+  dialog { margin: auto; }  /* the global * reset zeroes margin, which breaks showModal centering */
+  .btn:focus-visible { outline: 2px solid var(--blue-light); outline-offset: 2px; }
+  .dlg-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .dlg-cancel { background: var(--line-soft); color: var(--ink); }
+  .lnk-arr { display: inline-block; width: 11px; height: 11px; vertical-align: -1px; margin-left: 3px; }
+  #shareProgress { color: var(--ink); }
 
   /* mini form inside goal modal */
   .gform input { width: 100%; height: 46px; border: 1px solid var(--line); border-radius: 12px; padding: 0 13px; font-family: var(--sans); font-size: 14px; color: var(--ink); margin-bottom: 10px; }
@@ -438,7 +444,7 @@
     </button>
   </div>
 
-  <div style="text-align:center; margin-top:10px;"><button class="link" id="shareProgress" type="button" style="border:0; background:none; cursor:pointer; font-size:13px;">Share my progress ↗</button></div>
+  <div style="text-align:center; margin-top:10px;"><button class="link" id="shareProgress" type="button" style="border:0; background:none; cursor:pointer; font-size:13px;">Share my progress <svg class="lnk-arr" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M5 3.5H8.5V7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 
   <div class="mini-stats">
     <div class="mini-stat"><b id="mDrinks">0</b><small id="mDrinksL">DRINKS</small></div>
@@ -451,7 +457,7 @@
   <div class="goals-scroll" id="goalsScroll"></div>
 
   <!-- Calendar -->
-  <div class="sec-title" style="margin-bottom:14px;">Calendar <span class="link" id="shareBtn">Share ↗</span></div>
+  <div class="sec-title" style="margin-bottom:14px;">Calendar <span class="link" id="shareBtn">Share <svg class="lnk-arr" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M5 3.5H8.5V7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
   <div class="toggle">
     <button id="tabMonth" class="on">Month</button>
     <button id="tabYear">Year</button>
@@ -529,7 +535,7 @@
     <button class="yn" id="mtYes"><span class="ic">🤝</span> Yes</button>
     <button class="yn" id="mtNo">No</button>
   </div>
-  <a class="meeting-link small" id="sheetMeetingLink" href="#meetings">Find a meeting ↗</a>
+  <a class="meeting-link small" id="sheetMeetingLink" href="#meetings">Find a meeting <svg class="lnk-arr" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M5 3.5H8.5V7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
 
   <div class="field-label">Mood</div>
   <div class="moods" id="moods"></div>
@@ -596,7 +602,7 @@
 
   <div class="field-label">Support ClearDays</div>
   <div class="s-date">ClearDays is free for everyone. Optional tips help support ongoing updates and development.</div>
-  <a class="meeting-link" href="https://ko-fi.com/cleardays88" target="_blank" rel="noopener">Leave a tip on Ko-fi ↗<span>Completely optional, always appreciated</span></a>
+  <a class="meeting-link" href="https://ko-fi.com/cleardays88" target="_blank" rel="noopener">Leave a tip on Ko-fi <svg class="lnk-arr" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M5 3.5H8.5V7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Completely optional, always appreciated</span></a>
 
   <div class="field-label">Add to your home screen</div>
   <div class="s-date install-steps">
@@ -1372,12 +1378,14 @@
     if(db.privacy) return;
     var cv; try { cv=buildShareCanvas(mode); } catch(e){toast("Couldn't build image",false);return;}
     var dlg=document.createElement("dialog"); dlg.style.cssText="width:min(94vw,540px);max-height:90vh;border:0;border-radius:15px;padding:15px;overflow:auto";
-    var title=document.createElement("p"); title.textContent="Preview — contains drinking history. Share only if comfortable."; dlg.appendChild(title);
-    cv.style.cssText="width:100%;height:auto"; dlg.appendChild(cv);
-    var close=document.createElement("button"); close.className="btn";close.textContent="Cancel";close.onclick=function(){dlg.close();};dlg.appendChild(close);
-    var download=document.createElement("button"); download.className="btn btn-primary";download.textContent="Save / share image"; dlg.appendChild(download);
-    cv.toBlob(function(blob){ if(!blob){download.disabled=true;return;} download.onclick=function(){var name="cleardays-calendar.png"; var file=new File([blob],name,{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:"ClearDays"}).catch(function(){});}else downloadBlob(blob,name); dlg.close();};},"image/png");
+    var title=document.createElement("p"); title.style.cssText="font-size:12.5px;color:var(--muted);line-height:1.45;margin-bottom:10px;"; title.textContent="Preview — contains drinking history. Share only if comfortable."; dlg.appendChild(title);
+    cv.style.cssText="width:100%;height:auto;border-radius:10px"; dlg.appendChild(cv);
+    var row=document.createElement("div"); row.className="dlg-actions";
+    var close=document.createElement("button"); close.className="btn dlg-cancel";close.textContent="Cancel";close.onclick=function(){dlg.close();};
+    var download=document.createElement("button"); download.className="btn btn-primary";download.textContent="Save / share";
+    row.appendChild(close);row.appendChild(download);dlg.appendChild(row);
     document.body.appendChild(dlg);dlg.addEventListener("close",function(){dlg.remove();});dlg.showModal();
+    cv.toBlob(function(blob){ if(!blob){download.disabled=true;return;} download.onclick=function(){var name="cleardays-calendar.png"; var file=new File([blob],name,{type:"image/png"}); if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:"ClearDays"}).catch(function(){});}else downloadBlob(blob,name); dlg.close();};},"image/png");
   }
   document.getElementById("shareBtn").addEventListener("click", shareImage);
 
@@ -1416,10 +1424,10 @@
   async function shareProgressDialog(){
     var cv; try{cv=await buildProgressCanvas();}catch(e){toast("Couldn't build image",false);return;}
     var dlg=document.createElement('dialog');dlg.style.cssText='width:min(94vw,460px);max-height:90vh;border:0;border-radius:15px;padding:15px;overflow:auto';
-    var title=document.createElement('p');title.className='s-date';title.textContent='Preview — share your progress.';dlg.appendChild(title);
+    var title=document.createElement('p');title.style.cssText='font-size:12.5px;color:var(--muted);line-height:1.45;margin-bottom:10px;';title.textContent='Preview — share your progress.';dlg.appendChild(title);
     cv.style.cssText='width:100%;height:auto;border-radius:10px';dlg.appendChild(cv);
     var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:10px';
-    var close=document.createElement('button');close.className='btn';close.textContent='Cancel';close.onclick=function(){dlg.close();};
+    var close=document.createElement('button');close.className='btn dlg-cancel';close.textContent='Cancel';close.onclick=function(){dlg.close();};
     var dl=document.createElement('button');dl.className='btn btn-primary';dl.textContent='Save / share';
     row.appendChild(close);row.appendChild(dl);dlg.appendChild(row);
     document.body.appendChild(dlg);dlg.addEventListener('close',function(){dlg.remove();});dlg.showModal();
@@ -1819,7 +1827,7 @@
     return s;
   }
   function buildCsv() {
-    var cols = ["Date", "Weekday", "Drinks", "Clear", "DayAfter", "Exercise", "Meeting", "Mood(1-5)"];
+    var cols = ["Date", "Weekday", "Drinks", "Clear", "Exercise", "Meeting", "Mood(1-5)"];
     FEELINGS.forEach(function (f) { cols.push(f.label); });
     cols.push("Reflection", "Feelings selected");
     var wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -1830,9 +1838,8 @@
       var row = [
         k,
         wd[parseKey(k).getDay()],
-        e.drinks,
+        typeof e.drinks === "number" ? e.drinks : "",
         typeof e.drinks !== "number" ? "" : (e.drinks === 0 ? 1 : 0),
-        (function(){ var prev=db.days[addDays(k,-1)]; return prev && typeof prev.drinks === "number" ? (prev.drinks>0?1:0) : ""; })(),
         e.exercise === true ? 1 : (e.exercise === false ? 0 : ""),
         e.meeting === true ? 1 : (e.meeting === false ? 0 : ""),
         typeof e.mood === "number" ? e.mood : ""
@@ -2168,7 +2175,7 @@
   function applyPrivacy(){document.body.classList.toggle("privacy",!!db.privacy);document.getElementById("privacyToggle").checked=!!db.privacy;document.getElementById("discreetToggle").checked=!!db.discreet;document.title=db.discreet?"Daily Notes":"ClearDays";document.querySelector(".brand").textContent=db.discreet?"Daily Notes":"ClearDays";}
   document.getElementById("privacyToggle").onchange=function(){db.privacy=this.checked;save();applyPrivacy();};
   document.getElementById("discreetToggle").onchange=function(){db.discreet=this.checked;save();applyPrivacy();};
-  var VERSION="1.3.1";
+  var VERSION="1.3.3";
   async function checkUpdate(manual){try{var res=await fetch("./version.json?t="+Date.now(),{cache:"no-store"});if(!res.ok)throw Error();var latest=await res.json();if(latest.version!==VERSION){var el=document.getElementById("releaseNotice");el.hidden=false;el.textContent="A different ClearDays version is available. Back up, then reopen or refresh the app.";}else if(manual)alert("ClearDays is up to date ("+VERSION+").");}catch(e){if(manual)alert("Could not check for updates. Check connection or GitHub deployment.");}}
   document.getElementById("checkUpdate").onclick=function(){checkUpdate(true);};
   // Growth artwork uses completed sobriety days; day zero is the planted seed.
