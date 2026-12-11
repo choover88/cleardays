@@ -438,6 +438,8 @@
     </button>
   </div>
 
+  <div style="text-align:center; margin-top:10px;"><button class="link" id="shareProgress" type="button" style="border:0; background:none; cursor:pointer; font-size:13px;">Share my progress ↗</button></div>
+
   <div class="mini-stats">
     <div class="mini-stat"><b id="mDrinks">0</b><small id="mDrinksL">DRINKS</small></div>
     <div class="mini-stat"><b id="mActive">0</b><small id="mActiveL">ACTIVE</small></div>
@@ -578,8 +580,10 @@
   <label><input type="checkbox" id="growthHomeToggle"> Show Growth Collection on home screen</label></div>
   <button class="meeting-link" id="growthFromSettings" type="button" style="width:100%;text-align:left">Open Growth Collection</button>
   <div class="field-label">Privacy</div>
-  <label><input type="checkbox" id="privacyToggle"> Hide drinking data and journal on screen</label><br>
-  <label><input type="checkbox" id="discreetToggle"> Discreet title (Daily Notes)</label>
+  <div class="growth-settings">
+    <label><input type="checkbox" id="privacyToggle"> Hide drinking data and journal on screen</label>
+    <label><input type="checkbox" id="discreetToggle"> Discreet title (Daily Notes)</label>
+  </div>
   <div class="s-date">Visual privacy only, not a lock or encryption. Home-screen name can be edited when installing.</div>
   <div class="field-label">Find a meeting</div>
   <div class="meetings" id="meetingsListSettings"></div>
@@ -690,7 +694,10 @@
 
   var KEY = "cleardays_v1";
   var DEFAULT_MEETINGS = [
-    { name: "SMART Recovery", who: "24-hour online meeting calendar", url: "https://24hourrecovery.org/?language=English" }
+    { name: "SMART Recovery", who: "24-hour online meeting calendar", url: "https://24hourrecovery.org/?language=English" },
+    { name: "SMART Recovery", who: "Joe Gerstein · online", url: "https://24hourrecovery.org/?language=English&facilitator=87" },
+    { name: "SMART Recovery", who: "Steven Rossetti · online", url: "https://24hourrecovery.org/?language=English&facilitator=658" },
+    { name: "Women for Sobriety", who: "Online meetings", url: "https://meetings.womenforsobriety.org/meetings/" }
   ];
   var storageBlocked = false, storageFailed = false;
   var db = load();
@@ -925,8 +932,8 @@
   function renderHero() {
     var cd = clearDays();
     var anchor = clearAnchor(), begun = anchor && completedSince(anchor)>=0;
-    document.getElementById("heroNum").textContent = begun ? "Day " + (db.startDate ? cd+1 : Math.max(1, completedSince(anchor)+1)) : (anchor ? "Not started" : cd);
-    document.getElementById("heroUnit").textContent = cd + (cd === 1 ? " full clear day completed" : " full clear days completed");
+    document.getElementById("heroNum").textContent = cd;
+    document.getElementById("heroUnit").textContent = (cd === 1 ? "clear day" : "clear days");
     document.getElementById("heroSince").innerHTML = db.startDate
       ? "<span class=\"since-date\"><u>" + fmtLong(clearAnchor()) + " · 5 AM</u></span>"
       : "<span class=\"since-date\"><u>set start date</u></span>";
@@ -1373,6 +1380,53 @@
     document.body.appendChild(dlg);dlg.addEventListener("close",function(){dlg.remove();});dlg.showModal();
   }
   document.getElementById("shareBtn").addEventListener("click", shareImage);
+
+  // ---------- Share my progress (plant + clear days + phrase) ----------
+  var PROGRESS_QUOTES = [
+    "One clear day at a time.",
+    "Every clear day is yours to keep.",
+    "Small steps, steady roots.",
+    "You showed up for yourself today.",
+    "Growth happens one day at a time.",
+    "This is what showing up looks like.",
+    "Be proud of how far you've grown.",
+    "Tend to today; the rest will follow."
+  ];
+  function currentGrowthSrc(){var a=clearAnchor(),d=clearDays(),y=yearsAt(a,d);if(y){var yy=Math.max(1,Math.min(10,y));return 'art/forest_'+(yy<10?'0':'')+yy+'.webp';}return 'art/fy_'+growthPad3(fyAssetDays(d))+'.webp';}
+  function wrapLines(ctx,text,maxW){var words=text.split(' '),lines=[],cur='';words.forEach(function(w){var t=cur?cur+' '+w:w;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;});if(cur)lines.push(cur);return lines;}
+  async function buildProgressCanvas(){
+    if(document.fonts) try{await document.fonts.ready;}catch(e){}
+    var img=new Image();
+    await new Promise(function(res){img.onload=res;img.onerror=res;img.src=currentGrowthSrc();});
+    var W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;var ctx=cv.getContext('2d');
+    var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#eef2f4');g.addColorStop(1,'#ffffff');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';
+    ctx.fillStyle='#697a95';ctx.font='700 46px Poppins, sans-serif';ctx.fillText('ClearDays',W/2,116);
+    ctx.fillStyle='#8a949d';ctx.font='italic 300 26px Poppins, sans-serif';ctx.fillText('Every clear day counts.',W/2,156);
+    var s=600;if(img.width)ctx.drawImage(img,(W-s)/2,205,s,s);
+    var cd=clearDays();
+    ctx.fillStyle='#4f6977';ctx.font='700 150px Poppins, sans-serif';ctx.fillText(''+cd,W/2,975);
+    ctx.fillStyle='#66707a';ctx.font='500 48px Poppins, sans-serif';ctx.fillText(cd===1?'clear day':'clear days',W/2,1038);
+    var a=clearAnchor();if(a){ctx.fillStyle='#8a949d';ctx.font='400 30px Poppins, sans-serif';ctx.fillText('since '+fmtLong(a),W/2,1088);}
+    var q=PROGRESS_QUOTES[cd%PROGRESS_QUOTES.length];
+    ctx.fillStyle='#525b64';ctx.font='italic 400 36px Poppins, sans-serif';
+    wrapLines(ctx,q,W-160).forEach(function(l,i){ctx.fillText(l,W/2,1180+i*46);});
+    return cv;
+  }
+  async function shareProgressDialog(){
+    var cv; try{cv=await buildProgressCanvas();}catch(e){toast("Couldn't build image",false);return;}
+    var dlg=document.createElement('dialog');dlg.style.cssText='width:min(94vw,460px);max-height:90vh;border:0;border-radius:15px;padding:15px;overflow:auto';
+    var title=document.createElement('p');title.className='s-date';title.textContent='Preview — share your progress.';dlg.appendChild(title);
+    cv.style.cssText='width:100%;height:auto;border-radius:10px';dlg.appendChild(cv);
+    var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:10px';
+    var close=document.createElement('button');close.className='btn';close.textContent='Cancel';close.onclick=function(){dlg.close();};
+    var dl=document.createElement('button');dl.className='btn btn-primary';dl.textContent='Save / share';
+    row.appendChild(close);row.appendChild(dl);dlg.appendChild(row);
+    document.body.appendChild(dlg);dlg.addEventListener('close',function(){dlg.remove();});dlg.showModal();
+    try{ cv.toBlob(function(blob){if(!blob){dl.disabled=true;return;}dl.onclick=function(){var name='cleardays-progress.png';var file=new File([blob],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'ClearDays'}).catch(function(){});else downloadBlob(blob,name);dlg.close();};},'image/png'); }
+    catch(e){ dl.textContent='Save image'; dl.onclick=function(){try{var u=cv.toDataURL('image/png');var a=document.createElement('a');a.href=u;a.download='cleardays-progress.png';a.click();}catch(_){toast('Long-press the image to save',false);} dlg.close();}; }
+  }
+  document.getElementById('shareProgress').addEventListener('click',shareProgressDialog);
 
   // ---------- Milestones ----------
   var MILESTONES = [
@@ -2114,7 +2168,7 @@
   function applyPrivacy(){document.body.classList.toggle("privacy",!!db.privacy);document.getElementById("privacyToggle").checked=!!db.privacy;document.getElementById("discreetToggle").checked=!!db.discreet;document.title=db.discreet?"Daily Notes":"ClearDays";document.querySelector(".brand").textContent=db.discreet?"Daily Notes":"ClearDays";}
   document.getElementById("privacyToggle").onchange=function(){db.privacy=this.checked;save();applyPrivacy();};
   document.getElementById("discreetToggle").onchange=function(){db.discreet=this.checked;save();applyPrivacy();};
-  var VERSION="1.3.0";
+  var VERSION="1.3.1";
   async function checkUpdate(manual){try{var res=await fetch("./version.json?t="+Date.now(),{cache:"no-store"});if(!res.ok)throw Error();var latest=await res.json();if(latest.version!==VERSION){var el=document.getElementById("releaseNotice");el.hidden=false;el.textContent="A different ClearDays version is available. Back up, then reopen or refresh the app.";}else if(manual)alert("ClearDays is up to date ("+VERSION+").");}catch(e){if(manual)alert("Could not check for updates. Check connection or GitHub deployment.");}}
   document.getElementById("checkUpdate").onclick=function(){checkUpdate(true);};
   // Growth artwork uses completed sobriety days; day zero is the planted seed.
