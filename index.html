@@ -203,6 +203,12 @@
   .ms-meta-row b { color: var(--ink); font-weight: 600; font-family: 'Poppins', sans-serif; }
   .ms-meta-bar { margin: 12px 0 2px; }
   .ms-prior { margin-top: 10px; font-size: 12.5px; color: var(--muted); background: rgba(105,122,149,0.06); border-radius: 10px; padding: 8px 11px; }
+  .ms-proj { margin: 4px 0 2px; }
+  .ms-proj span { display: block; font-size: 12px; color: var(--muted); }
+  .ms-proj b { display: block; font-size: 15px; color: var(--ink); font-family: 'Poppins', sans-serif; font-weight: 600; margin-top: 2px; }
+  .ms-remain { font-size: 13px; color: var(--muted); margin: 4px 0 2px; }
+  .ms-progress { font-size: 13px; color: var(--muted); margin-top: 12px; }
+  .ms-note { font-size: 12px; color: var(--muted); margin-top: 8px; opacity: 0.9; }
   .badge.tappable, .growth-card.tappable { cursor: pointer; }
   .growth-lock.lock-lg { font-size: 40px; display: flex; align-items: center; justify-content: center; height: 100%; opacity: 0.55; }
   .badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
@@ -778,6 +784,8 @@
   function completedSince(k, now) { return ordinal(recoveryKey(now))-ordinal(k); }
   function dayLabel(k) { var n=completedSince(k); return n<0 ? "Not started · begins at 5 AM" : "Day "+(n+1)+" · "+n+" full days completed"; }
   function fmtLong(k) { var d = parseKey(k); return MONTHS_SHORT[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear(); }
+  var WEEKDAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  function fmtFull(k) { var d = parseKey(k); return WEEKDAYS[d.getDay()] + ", " + MONTHS[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear(); }
 
   var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   var MONTHS_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -1634,28 +1642,33 @@
     var hideArt = !on && surprise; // hide unachieved artwork when surprise is on
     document.getElementById("mPlant").innerHTML = hideArt ? '<div class="growth-lock lock-lg">🔒</div>' : milestoneArt(m);
     document.getElementById("mTitle").textContent = m.name + (on ? "  \u2713" : "");
-    document.getElementById("mSub").textContent = m.d + (m.d === 1 ? " clear day · " : " clear days · ") + m.meaning;
-    document.getElementById("mBody").textContent = m.body || "";
+    document.getElementById("mSub").textContent = on ? "Achieved milestone" : "Upcoming milestone";
+    // Achieved/curated milestones keep their own description; generic upcoming ones read forward.
+    document.getElementById("mBody").textContent = (!on && (!m.body || m.body === GEN_BODY)) ? "Every clear day brings you closer." : (m.body || "");
 
-    var rows = "";
-    function row(k,v){ return '<div class="ms-meta-row"><span>'+k+'</span><b>'+v+'</b></div>'; }
+    var html = "", hasAnchor = !!clearAnchor();
     if (on) {
-      rows += row("Status", "Achieved this streak ✓");
-      rows += row("Date earned", fmtLong(m.date) + " · 5 AM");
-      rows += row("Completed clear days", cd);
+      html += '<div class="ms-meta-row"><span>Status</span><b>Achieved this streak ✓</b></div>';
+      // Actual earned date is known for the current unbroken streak.
+      if (hasAnchor) html += '<div class="ms-proj"><span>Achieved</span><b>' + fmtFull(m.date) + ' · 5:00 a.m.</b></div>';
+      var priorA = priorReach(m);
+      if (priorA && priorA.date < m.date) html += '<div class="ms-prior">Also reached <b>' + fmtFull(priorA.date) + '</b> during an earlier streak.</div>';
     } else {
-      rows += row("Completed clear days so far", cd);
-      rows += row("Days remaining", (m.d - cd) + ((m.d - cd) === 1 ? " clear day" : " clear days"));
-      if (showDates) {
-        rows += row("Projected date", fmtLong(m.date) + " · 5 AM");
+      var left = m.d - cd;
+      // "Show upcoming milestone dates" off -> hide projected date AND countdown.
+      if (showDates && hasAnchor) {
+        html += '<div class="ms-proj"><span>Projected achievement</span><b>' + fmtFull(m.date) + ' · 5:00 a.m.</b></div>';
         var cdn = msCountdown(m.date);
-        if (!cdn.past && !cdn.unknown && cdn.under1day) rows += row("Time remaining", cdn.hours + "h " + cdn.mins + "m");
+        if (!cdn.past && !cdn.unknown && cdn.under1day) html += '<div class="ms-remain">' + cdn.hours + 'h ' + cdn.mins + 'm remaining</div>';
+        else html += '<div class="ms-remain">' + left + (left === 1 ? ' day remaining' : ' days remaining') + '</div>';
       }
-      rows += '<div class="ms-meta-bar"><div class="ms-bar"><i style="width:' + msProgressPct(m.d) + '%"></i></div></div>';
+      html += '<div class="ms-progress">Progress: ' + cd + ' of ' + m.d + ' completed days</div>';
+      html += '<div class="ms-meta-bar"><div class="ms-bar"><i style="width:' + msProgressPct(m.d) + '%"></i></div></div>';
+      if (showDates && hasAnchor) html += '<div class="ms-note">Projected if you maintain your current consecutive streak.</div>';
       var prior = priorReach(m);
-      if (prior) rows += '<div class="ms-prior">Previously reached <b>' + fmtLong(prior.date) + '</b> during an earlier streak — the date above is your current projection.</div>';
+      if (prior) html += '<div class="ms-prior">Previously reached <b>' + fmtFull(prior.date) + '</b> during an earlier streak — the date above is your current projection.</div>';
     }
-    document.getElementById("mMeta").innerHTML = rows;
+    document.getElementById("mMeta").innerHTML = html;
     document.getElementById("mNoteBlock").style.display = on ? "" : "none";
     document.getElementById("mSave").style.display = on ? "" : "none";
     document.getElementById("mNote").value = "";
@@ -1695,14 +1708,14 @@
     rows += row('Clear days required', reqLabel);
     if(discovered){
       // The discovery date is known only when it was earned in the current unbroken streak.
-      if(a && cd>=reqDays && projDate) rows += row('Discovered', fmtLong(projDate)+' · 5 AM');
+      if(a && cd>=reqDays && projDate) rows += row('Discovered', fmtFull(projDate)+' · 5:00 a.m.');
       else rows += row('Discovered', 'During an earlier streak');
     } else {
       var left = Math.max(0, reqDays-cd);
       rows += row('Completed clear days so far', cd);
       rows += row('Clear days remaining', left+(left===1?' clear day':' clear days'));
       if(showDates && projDate){
-        rows += row('Projected discovery', fmtLong(projDate)+' · 5 AM');
+        rows += row('Projected discovery', fmtFull(projDate)+' · 5:00 a.m.');
         var cdn=msCountdown(projDate);
         if(!cdn.past && !cdn.unknown && cdn.under1day) rows += row('Time remaining', cdn.hours+'h '+cdn.mins+'m');
       }
@@ -2383,7 +2396,7 @@
   function applyPrivacy(){document.body.classList.toggle("privacy",!!db.privacy);document.getElementById("privacyToggle").checked=!!db.privacy;document.getElementById("discreetToggle").checked=!!db.discreet;document.title=db.discreet?"Daily Notes":"ClearDays";document.querySelector(".brand").textContent=db.discreet?"Daily Notes":"ClearDays";}
   document.getElementById("privacyToggle").onchange=function(){db.privacy=this.checked;save();applyPrivacy();};
   document.getElementById("discreetToggle").onchange=function(){db.discreet=this.checked;save();applyPrivacy();};
-  var VERSION="1.3.8";
+  var VERSION="1.3.9";
   async function checkUpdate(manual){try{var res=await fetch("./version.json?t="+Date.now(),{cache:"no-store"});if(!res.ok)throw Error();var latest=await res.json();if(latest.version!==VERSION){var el=document.getElementById("releaseNotice");el.hidden=false;el.textContent="A different ClearDays version is available. Back up, then reopen or refresh the app.";}else if(manual)alert("ClearDays is up to date ("+VERSION+").");}catch(e){if(manual)alert("Could not check for updates. Check connection or GitHub deployment.");}}
   document.getElementById("checkUpdate").onclick=function(){checkUpdate(true);};
   // Growth artwork uses completed sobriety days; day zero is the planted seed.
