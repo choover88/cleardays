@@ -743,6 +743,9 @@
     if (!Array.isArray(p.growth.unlocked)) p.growth.unlocked = [];
     if (!Array.isArray(p.growth.forests)) p.growth.forests = [];
     if (!Array.isArray(p.growth.runs)) p.growth.runs = [];
+    if (!p.growth.history || typeof p.growth.history !== "object") p.growth.history = { stages: {}, forests: {} };
+    if (!p.growth.history.stages) p.growth.history.stages = {};
+    if (!p.growth.history.forests) p.growth.history.forests = {};
     ["surprise","dates","home"].forEach(function(k){if(typeof p.growth[k]!=="boolean")p.growth[k]=true;});
     if (!p.pastStreaks) p.pastStreaks = [];
     if (!p.entries) p.entries = [];
@@ -1014,7 +1017,7 @@
       }
     }
     if (hourly) line = hourly;
-    else if (nm) { var n = nm.d - cd; line = n + (n === 1 ? " day" : " days") + " until your " + nm.short + " milestone"; }
+    else if (nm) { var n = nm.d - cd; line = db.growth.dates ? (n + (n === 1 ? " day" : " days") + " until your " + nm.short + " milestone") : ("Next milestone: " + nm.name); }
     else line = "Your forest is thriving.";
     document.getElementById("heroMilestone").textContent = line;
     renderCommit();
@@ -1486,7 +1489,7 @@
     "Be proud of how far you've grown.",
     "Tend to today; the rest will follow."
   ];
-  function currentGrowthSrc(){var a=clearAnchor(),d=clearDays(),y=yearsAt(a,d);if(y){var yy=Math.max(1,Math.min(10,y));return 'art/forest_'+(yy<10?'0':'')+yy+'.webp';}return 'art/fy_'+growthPad3(fyAssetDays(d))+'.webp';}
+  function currentGrowthSrc(){ return currentGrowthPath(); } // Share image uses the exact dashboard artwork
   function wrapLines(ctx,text,maxW){var words=text.split(' '),lines=[],cur='';words.forEach(function(w){var t=cur?cur+' '+w:w;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;});if(cur)lines.push(cur);return lines;}
   async function buildProgressCanvas(){
     if(document.fonts) try{await document.fonts.ready;}catch(e){}
@@ -1575,17 +1578,13 @@
     _msCache={anchor:a,list:list};
     return list;
   }
-  // The next botanical illustration you'll unlock (by completed days). 365 unlocks on the real
-  // 1-year anniversary (366 days in a leap year), matching the Growth Collection.
-  function nextGrowthDiscovery(cd){
-    var a = clearAnchor();
-    for (var i = 0; i < GROWTH_STAGES.length; i++) {
-      var v = GROWTH_STAGES[i];
-      var target = (v === 365 && a) ? (ordinal(anniversary(a, 1)) - ordinal(a)) : v;
-      if (target > cd) return { v: v, target: target, days: target - cd, date: a ? addDays(a, target) : null, label: v === 0 ? "Beginning" : v === 365 ? "1 year" : v + " completed days" };
-    }
-    return null;
-  }
+  // Completed-day target for a growth stage (365 = the real 1-year anniversary).
+  function stageTarget(v){ var a = clearAnchor(); return (v === 365 && a) ? (ordinal(anniversary(a, 1)) - ordinal(a)) : v; }
+  function stageInfo(v, cd){ var a = clearAnchor(), t = stageTarget(v); return { v: v, target: t, days: t - cd, date: a ? addDays(a, t) : null, label: v === 0 ? "Beginning" : v === 365 ? "1 year" : v + " completed days" }; }
+  // Next VISUAL change to the current plant (regardless of whether that art is already collected).
+  function nextGrowthStage(cd){ for (var i = 0; i < GROWTH_STAGES.length; i++){ if (stageTarget(GROWTH_STAGES[i]) > cd) return stageInfo(GROWTH_STAGES[i], cd); } return null; }
+  // Next previously UNEARNED collectible illustration (may be much later than the next growth stage after a restart).
+  function nextDiscovery(cd){ for (var i = 0; i < GROWTH_STAGES.length; i++){ var v = GROWTH_STAGES[i]; if (!db.growth.unlocked.includes(v) && stageTarget(v) > cd) return stageInfo(v, cd); } return null; }
   function renderMilestones() {
     var cd = clearDays();
     var earned = cd;
@@ -1595,20 +1594,24 @@
       nextBox.innerHTML = '<div class="ms-top"><span>Next milestone</span><b>🌱 First day</b></div>' +
         '<div class="ms-sub">Set your start date to begin tracking milestones.</div>';
     } else if (nm) {
+      var showDates = db.growth.dates, aA = clearAnchor();
       var msAll = milestones(), prevD = 0;
       for (var j = 0; j < msAll.length; j++) { if (msAll[j].d <= cd) prevD = msAll[j].d; }
       var span = nm.d - prevD, into = cd - prevD;
       var pct = Math.max(4, Math.round((into / span) * 100));
       var left = nm.d - cd;
-      var aA = clearAnchor();
       var mDate = aA ? addDays(aA, nm.d) : null;
-      var ng = nextGrowthDiscovery(cd);
-      nextBox.innerHTML =
+      // Three distinct concepts: celebratory milestone, next visual plant change, next new collectible.
+      var gs = nextGrowthStage(cd), nd = nextDiscovery(cd);
+      function awayLine(days, date){ return '<div class="ms-sub">' + days + (days === 1 ? " clear day" : " clear days") + " away" + (showDates && date ? " · " + fmtLong(date) : "") + '</div>'; }
+      var html =
         '<div class="ms-top"><span>Next milestone</span><b>' + nm.ico + " " + nm.name + '</b></div>' +
         '<div class="ms-bar"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="ms-sub">' + left + (left === 1 ? " clear day" : " clear days") + " away · " + nm.meaning + (mDate ? " · " + fmtLong(mDate) : "") + '</div>' +
-        (ng ? '<div class="ms-split"><div class="ms-top"><span>Next growth discovery</span><b>🌿 ' + ng.label + '</b></div>' +
-          '<div class="ms-sub">' + ng.days + (ng.days === 1 ? " clear day" : " clear days") + " away" + (ng.date ? " · unlocks " + fmtLong(ng.date) : "") + '</div></div>' : '');
+        '<div class="ms-note">Progress since your last milestone</div>' +
+        '<div class="ms-sub">' + left + (left === 1 ? " clear day" : " clear days") + " away · " + nm.meaning + (showDates && mDate ? " · " + fmtLong(mDate) : "") + '</div>';
+      if (gs) html += '<div class="ms-split"><div class="ms-top"><span>Next growth stage</span><b>🌱 ' + gs.label + '</b></div>' + awayLine(gs.days, gs.date) + '</div>';
+      if (nd && (!gs || nd.v !== gs.v)) html += '<div class="ms-split"><div class="ms-top"><span>Next discovery</span><b>🌿 ' + nd.label + '</b></div>' + awayLine(nd.days, nd.date) + '</div>';
+      nextBox.innerHTML = html;
     } else {
       nextBox.innerHTML = '<div class="ms-top"><span>Every milestone reached</span><b>🌲 5 years+</b></div>' +
         '<div class="ms-sub">Your forest is thriving.</div>';
@@ -1630,7 +1633,8 @@
     var b = document.createElement("div");
     b.className = "badge tappable" + (on ? " earned" : "");
     var hideArt = !on && db.growth.surprise;
-    b.innerHTML = '<div class="b-plant">' + (hideArt ? '<div class="growth-lock">🔒</div>' : milestoneArt(m)) + '</div><div class="b-name">' + (hideArt ? "Upcoming" : m.name) + '</div><div class="b-days">' + m.d + (m.d === 1 ? " day" : " days") + '</div>';
+    // Surprise hides only the artwork, never the milestone name itself.
+    b.innerHTML = '<div class="b-plant">' + (hideArt ? '<div class="growth-lock">🔒</div>' : milestoneArt(m)) + '</div><div class="b-name">' + m.name + '</div><div class="b-days">' + m.d + (m.d === 1 ? " day" : " days") + '</div>';
     b.addEventListener("click", function () { openMilestone(m, on); }); // every card is clickable
     return b;
   }
@@ -1663,7 +1667,8 @@
         else html += '<div class="ms-remain">' + left + (left === 1 ? ' day remaining' : ' days remaining') + '</div>';
       }
       html += '<div class="ms-progress">Progress: ' + cd + ' of ' + m.d + ' completed days</div>';
-      html += '<div class="ms-meta-bar"><div class="ms-bar"><i style="width:' + msProgressPct(m.d) + '%"></i></div></div>';
+      // Bar matches the line above: total completed days / total days required.
+      html += '<div class="ms-meta-bar"><div class="ms-bar"><i style="width:' + Math.max(0, Math.min(100, Math.round(cd / m.d * 100))) + '%"></i></div></div>';
       if (showDates && hasAnchor) html += '<div class="ms-note">Projected if you maintain your current consecutive streak.</div>';
       var prior = priorReach(m);
       if (prior) html += '<div class="ms-prior">Previously reached <b>' + fmtFull(prior.date) + '</b> during an earlier streak — the date above is your current projection.</div>';
@@ -1707,9 +1712,21 @@
     var rows=''; function row(k,v){return '<div class="ms-meta-row"><span>'+k+'</span><b>'+v+'</b></div>';}
     rows += row('Clear days required', reqLabel);
     if(discovered){
-      // The discovery date is known only when it was earned in the current unbroken streak.
-      if(a && cd>=reqDays && projDate) rows += row('Discovered', fmtFull(projDate)+' · 5:00 a.m.');
-      else rows += row('Discovered', 'During an earlier streak');
+      var H = (g.history && (isForest ? g.history.forests : g.history.stages)) || {};
+      var hist = H[val];
+      if(hist && hist.first){
+        // Reconstructed from streak records; the original date is preserved, never overwritten.
+        if(showDates){
+          rows += row('Original discovery', fmtFull(hist.first));
+          if(hist.last && hist.last !== hist.first) rows += row('Most recently reached', fmtFull(hist.last));
+        } else {
+          rows += row('Discovered', 'Yes');
+        }
+        rows += row('Streaks reached in', hist.streaks + (hist.streaks === 1 ? ' streak' : ' streaks'));
+      } else {
+        // Unlocked, but no streak record can establish the date — don't invent one.
+        rows += row('Discovered', 'During an earlier streak');
+      }
     } else {
       var left = Math.max(0, reqDays-cd);
       rows += row('Completed clear days so far', cd);
@@ -1897,7 +1914,7 @@
     if (!curKey || !draftHasAny()) return;
     draft.note = document.getElementById("note").value.trim();
     recordGrowth(false);
-    db.days[curKey] = Object.assign({}, db.days[curKey] || {}, { drinks: draft.drinks, exercise: draft.exercise, meeting: draft.meeting, mood: draft.mood, feelings: draft.feelings.slice(), note: draft.note });
+    db.days[curKey] = Object.assign({}, db.days[curKey] || {}, { drinks: draft.drinks, exercise: draft.exercise, meeting: draft.meeting, mood: draft.mood, feelings: draft.feelings.slice(), feelingsLogged: draft.feelings.length > 0, note: draft.note });
     if (!save()) { alert("Not saved to device. Your entry is still in memory; keep this page open and back up from Settings."); return; }
     var dry = draft.drinks === 0;
     var partial = draft.drinks === null;
@@ -2050,12 +2067,15 @@
   function buildCsv() {
     var cols = ["Date", "Weekday", "Drinks", "Clear", "Exercise", "Meeting", "Mood(1-5)"];
     FEELINGS.forEach(function (f) { cols.push(f.label); });
-    cols.push("Reflection", "Feelings selected");
+    cols.push("Reflection", "Feelings selected", "Feeling check-in");
     var wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     var rows = [cols.join(",")];
     Object.keys(db.days).sort().forEach(function (k) {
       var e = db.days[k];
       var fl = feelingsOf(e);
+      // A feeling check-in only counts when one was actually recorded. If none was, leave the
+      // feeling columns blank (unknown) rather than exporting zeros — don't assume absence.
+      var hasCheckin = e.feelingsLogged === true || fl.length > 0;
       var row = [
         k,
         wd[parseKey(k).getDay()],
@@ -2065,8 +2085,8 @@
         e.meeting === true ? 1 : (e.meeting === false ? 0 : ""),
         typeof e.mood === "number" ? e.mood : ""
       ];
-      FEELINGS.forEach(function (f) { row.push(fl.indexOf(f.key) >= 0 ? 1 : 0); });
-      row.push(e.note || "", fl.map(feelingLabel).join("; "));
+      FEELINGS.forEach(function (f) { row.push(hasCheckin ? (fl.indexOf(f.key) >= 0 ? 1 : 0) : ""); });
+      row.push(e.note || "", hasCheckin ? fl.map(feelingLabel).join("; ") : "", hasCheckin ? 1 : "");
       rows.push(row.map(csvCell).join(","));
     });
     return rows.join("\r\n");
@@ -2396,7 +2416,7 @@
   function applyPrivacy(){document.body.classList.toggle("privacy",!!db.privacy);document.getElementById("privacyToggle").checked=!!db.privacy;document.getElementById("discreetToggle").checked=!!db.discreet;document.title=db.discreet?"Daily Notes":"ClearDays";document.querySelector(".brand").textContent=db.discreet?"Daily Notes":"ClearDays";}
   document.getElementById("privacyToggle").onchange=function(){db.privacy=this.checked;save();applyPrivacy();};
   document.getElementById("discreetToggle").onchange=function(){db.discreet=this.checked;save();applyPrivacy();};
-  var VERSION="1.3.9";
+  var VERSION="1.4.0";
   async function checkUpdate(manual){try{var res=await fetch("./version.json?t="+Date.now(),{cache:"no-store"});if(!res.ok)throw Error();var latest=await res.json();if(latest.version!==VERSION){var el=document.getElementById("releaseNotice");el.hidden=false;el.textContent="A different ClearDays version is available. Back up, then reopen or refresh the app.";}else if(manual)alert("ClearDays is up to date ("+VERSION+").");}catch(e){if(manual)alert("Could not check for updates. Check connection or GitHub deployment.");}}
   document.getElementById("checkUpdate").onclick=function(){checkUpdate(true);};
   // Growth artwork uses completed sobriety days; day zero is the planted seed.
@@ -2410,29 +2430,60 @@
   function growthPad3(n){return (n<10?'00':n<100?'0':'')+n;}
   function fyAssetDays(days){var v=GROWTH_STAGES[0];for(var i=0;i<GROWTH_STAGES.length;i++){if(days>=GROWTH_STAGES[i])v=GROWTH_STAGES[i];}return v;}
   function growthImg(src){return '<img class="growth-art" src="'+src+'" alt="Your growth" loading="lazy" decoding="async" draggable="false" />';}
-  function botanicalArt(days,hour){
-    // First day only: seed sub-stages at 6 / 12 / 18 hours (Seed → Awakening → Breaking open → Root).
-    // These reuse the earliest illustrations as previews and do NOT add collectibles.
+  // ---- Growth artwork: a single source of truth for the asset path ----
+  function botanicalPath(days,hour){
+    // First day only: seed sub-stages at 6 / 12 / 18 hours (Seed -> Awakening -> Breaking open -> Root).
     if ((days||0) === 0 && hour !== undefined) {
       var sub = hour>=18?3:hour>=12?2:hour>=6?1:0;
-      return growthImg('art/fy_'+growthPad3([0,1,2,3][sub])+'.webp');
+      return 'art/fy_'+growthPad3([0,1,2,3][sub])+'.webp';
     }
-    return growthImg('art/fy_'+growthPad3(fyAssetDays(days||0))+'.webp');
+    return 'art/fy_'+growthPad3(fyAssetDays(days||0))+'.webp';
   }
-  // The annual woodland reward for a completed year. On the anniversary (progress<=0) it
-  // shows that year's distinct forest illustration; through the following year the NEW tree
-  // grows beside it using the botanical stages (seed->sprout->seedling->... at 0/7/30/90/180/270d).
-  function forestArt(year, progress){
-    if (progress !== undefined && progress > 0) return botanicalArt(progress);
+  function forestPath(year, progress){
+    if (progress !== undefined && progress > 0) return botanicalPath(progress); // new tree growing beside earned forest
     var y=Math.max(1,Math.min(10,year||1));
-    return growthImg('art/forest_'+(y<10?'0':'')+y+'.webp');
+    return 'art/forest_'+(y<10?'0':'')+y+'.webp';
   }
+  // The live plant/forest on the dashboard. Share My Progress uses the same path so they always match.
+  function currentGrowthPath(){
+    var a=clearAnchor(),d=clearDays(),y=yearsAt(a,d);
+    if (y) return forestPath(y, d-(ordinal(anniversary(a,y))-ordinal(a))); // intra-year growth beside the earned forest
+    if (a && completedSince(a)===0){ var start=parseKey(a); start.setHours(5,0,0,0); var h=Math.max(0,(Date.now()-start.getTime())/3600000); return botanicalPath(0,h); }
+    // Year one, before the actual anniversary: never show the mature first-year tree (fy_365) early.
+    return botanicalPath(Math.min(d,364));
+  }
+  function botanicalArt(days,hour){ return growthImg(botanicalPath(days,hour)); }
+  function forestArt(year, progress){ return growthImg(forestPath(year,progress)); }
+  function currentGrowthArt(){ return growthImg(currentGrowthPath()); }
   function anniversary(anchor,y){var p=anchor.split('-').map(Number), last=new Date(p[0]+y,p[1],0).getDate();return keyOf(new Date(p[0]+y,p[1]-1,Math.min(p[2],last)));}
   function yearsAt(anchor,days){if(!anchor||days<0)return 0;var y=Math.max(0,Math.floor(days/365));while(y>0 && ordinal(anniversary(anchor,y))-ordinal(anchor)>days)y--;while(ordinal(anniversary(anchor,y+1))-ordinal(anchor)<=days)y++;return y;}
-  function currentGrowthArt(){var a=clearAnchor(),d=clearDays(),y=yearsAt(a,d);if(y)return forestArt(y,d-(ordinal(anniversary(a,y))-ordinal(a)));var h=0;if(a&&completedSince(a)===0){var start=parseKey(a);start.setHours(5,0,0,0);h=Math.max(0,(Date.now()-start.getTime())/3600000);}return botanicalArt(d,h);}
   function recordGrowth(celebrate){var g=db.growth, a=clearAnchor(), d=clearDays(), before=g.unlocked.length+g.forests.length, changed=false;function earn(anchor,n){if(!anchor||!Number.isFinite(n)||n<0)return;GROWTH_STAGES.forEach(function(v){if(v<=n && (v!==365||yearsAt(anchor,n)>=1) && !g.unlocked.includes(v)){g.unlocked.push(v);changed=true;}});var y=yearsAt(anchor,n);for(var j=1;j<=y;j++){if(!g.forests.includes(j)){g.forests.push(j);changed=true;}}var old=g.runs.find(function(r){return r.anchor===anchor;});if(!old){g.runs.push({anchor:anchor,days:n});changed=true;}else if(n>old.days){old.days=n;changed=true;}}
     var fresh=!g.initialized; if(fresh){(db.pastStreaks||[]).forEach(function(r){earn(r.from,+r.days);});var keys=Object.keys(db.days).filter(function(k){return k<=todayKey()&&isClear(k);}).sort();var start=null,last=null,n=0;keys.forEach(function(k){if(last&&k!==addDays(last,1)){earn(start,n);start=null;n=0;}if(!start)start=k;n++;last=k;});if(start)earn(start,Math.min(n,Math.max(0,completedSince(start))));g.initialized=true;changed=true;}
-    if(a&&completedSince(a)>=0)earn(a,d);if(changed){save();if(celebrate&&!fresh&&g.unlocked.length+g.forests.length>before){confettiBurst();toast('New growth discovered ✦',true);}}
+    if(a&&completedSince(a)>=0)earn(a,d);
+    var hChanged=rebuildGrowthHistory();
+    if(changed||hChanged){save();if(changed&&celebrate&&!fresh&&g.unlocked.length+g.forests.length>before){confettiBurst();toast('New growth discovered ✦',true);}}
+  }
+  // Permanent per-stage / per-forest discovery history, reconstructed deterministically from every
+  // known streak (recorded runs + past streaks + current). First date is never overwritten.
+  function rebuildGrowthHistory(){
+    var g=db.growth, streaks={};
+    function addStreak(from,days){ if(!from||!Number.isFinite(+days)||+days<0)return; if(streaks[from]===undefined||+days>streaks[from])streaks[from]=+days; }
+    (g.runs||[]).forEach(function(r){ addStreak(r.anchor,r.days); });
+    (db.pastStreaks||[]).forEach(function(s){ addStreak(s.from,+s.days); });
+    var a=clearAnchor(); if(a&&completedSince(a)>=0) addStreak(a,clearDays());
+    var H={stages:{},forests:{}};
+    Object.keys(streaks).forEach(function(from){
+      var days=streaks[from];
+      GROWTH_STAGES.forEach(function(v){
+        var req=(v===365)?(ordinal(anniversary(from,1))-ordinal(from)):v;
+        if(days>=req){ var dt=(v===365)?anniversary(from,1):addDays(from,v); var h=H.stages[v]||(H.stages[v]={first:dt,last:dt,streaks:0}); if(dt<h.first)h.first=dt; if(dt>h.last)h.last=dt; h.streaks++; }
+      });
+      var yy=yearsAt(from,days);
+      for(var y=1;y<=yy;y++){ var dt=anniversary(from,y); var h=H.forests[y]||(H.forests[y]={first:dt,last:dt,streaks:0}); if(dt<h.first)h.first=dt; if(dt>h.last)h.last=dt; h.streaks++; }
+    });
+    var next=JSON.stringify(H);
+    if(next!==JSON.stringify(g.history||{})){ g.history=H; return true; }
+    return false;
   }
   function syncGrowthSettings(){document.getElementById('growthSurprise').checked=db.growth.surprise;document.getElementById('growthDates').checked=db.growth.dates;document.getElementById('growthHomeToggle').checked=db.growth.home;}
   function renderGrowth(){var g=db.growth, a=clearAnchor(); document.getElementById('growthHome').hidden=!g.home;var count=g.unlocked.filter(function(v){return GROWTH_STAGES.includes(v);}).length;var next=GROWTH_STAGES.find(function(v){return !g.unlocked.includes(v);});document.getElementById('growthSummary').textContent=count+' of '+GROWTH_STAGES.length+' first-year illustrations discovered'+(g.dates&&next!==undefined?' · Next undiscovered stage: '+(next===0?'Beginning your streak':next===365?'1 year':next+' completed days'):'');document.getElementById('growthCount').textContent=count+' of '+GROWTH_STAGES.length+' discovered · Unlocked artwork stays yours.';var gb=document.getElementById('growthBar');if(gb)gb.style.width=Math.round(count/GROWTH_STAGES.length*100)+'%';var grid=document.getElementById('growthGrid');grid.innerHTML='';GROWTH_STAGES.forEach(function(v,i){var on=g.unlocked.includes(v);var card=document.createElement('div');card.className='badge growth-card'+(on?' earned':'');var label=on||!g.surprise?GROWTH_NAMES[i]:'Undiscovered';var date=g.dates&&a&&!on?'<div class="b-days">'+fmtLong(v===365?anniversary(a,1):addDays(a,v))+'</div>':'';card.innerHTML='<div class="b-plant">'+(on||!g.surprise?botanicalArt(v):'<div class="growth-lock">🔒</div>')+'</div><div class="b-name">'+label+'</div><div class="b-days">'+(on||g.dates?(v===0?'Start':v===365?'1 year':v+' completed days'):'Locked')+'</div>'+date;card.classList.add('tappable');(function(vv,oo){card.addEventListener('click',function(){openGrowthDetail('stage',vv,oo);});})(v,on);grid.appendChild(card);});var forest=document.getElementById('growthForest');forest.innerHTML='';for(var y=1;y<=Math.max(10,...g.forests);y++){var earned=g.forests.includes(y);var row=document.createElement('div');row.className='badge growth-card'+(earned?' earned':'');row.style.marginBottom='8px';row.innerHTML='<div class="b-plant">'+(earned||!g.surprise?forestArt(y):'<div class="growth-lock">🔒</div>')+'</div><div class="b-name">'+(earned||!g.surprise?(FOREST_NAMES[y-1]||'Woodland year '+y):'Undiscovered')+'</div><div class="b-days">'+(earned||g.dates?'Year '+y:'Locked')+'</div>';row.classList.add('tappable');(function(yy,ee){row.addEventListener('click',function(){openGrowthDetail('forest',yy,ee);});})(y,earned);forest.appendChild(row);}}
