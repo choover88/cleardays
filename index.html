@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="ClearDays" />
 <meta name="theme-color" content="#697a95" />
@@ -192,6 +192,8 @@
   .ms-next { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
   .ms-next .ms-top { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted); }
   .ms-next .ms-top b { font-family: var(--brand); color: var(--charcoal); font-weight: 600; }
+  /* Section labels read as small eyebrow labels, clearly distinct from the sentence-case sub lines. */
+  .ms-next .ms-top span { text-transform: uppercase; letter-spacing: 0.07em; font-size: 10.5px; font-weight: 600; color: var(--muted); }
   .ms-bar { height: 9px; background: var(--line-soft); border-radius: 999px; margin-top: 10px; overflow: hidden; }
   .ms-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--blue-light), var(--blue)); border-radius: 999px; transition: width 0.4s; }
   .ms-sub { font-size: 12px; color: var(--muted); margin-top: 8px; }
@@ -1544,7 +1546,7 @@
   function monthIco(m){ return m<3?"🌿":m<9?"🌳":"🌸"; }
   function yearIco(y){ return y<2?"🌸":y<3?"🍎":y<5?"🌳":"🌲"; }
   var GEN_BODY = "A moment worth marking. Every clear day brought you here.";
-  function dayPart(n){ var name=n+(n===1?" day":" days"),c=MS_COPY[name]||{}; return {kind:"day",n:n,label:name,short:n+"-day",ico:dayIco(n),meaning:c.m||(n+" completed clear days"),body:c.b||GEN_BODY}; }
+  function dayPart(n){ var name=n+(n===1?" day":" days"),c=MS_COPY[name]||{}; return {kind:"day",n:n,label:name,short:n+"-day",ico:dayIco(n),meaning:c.m||(n+" completed days"),body:c.b||GEN_BODY}; }
   function monthPart(m){ var name=m+(m===1?" month":" months"),c=MS_COPY[name]||{}; return {kind:"anniv",months:m,label:name,short:m+"-mo",ico:monthIco(m),meaning:c.m||("One calendar "+(m===1?"month":m+" months")+" clear"),body:c.b||GEN_BODY}; }
   function yearPart(y){ var name=y+(y===1?" year":" years"),c=MS_COPY[name]||{}; return {kind:"anniv",months:y*12,label:name,short:y+"-yr",ico:yearIco(y),meaning:c.m||(y+" calendar years clear"),body:c.b||GEN_BODY}; }
   // Calendar date `months` months after the anchor, using the final valid day of the
@@ -1603,12 +1605,12 @@
       var mDate = aA ? addDays(aA, nm.d) : null;
       // Three distinct concepts: celebratory milestone, next visual plant change, next new collectible.
       var gs = nextGrowthStage(cd), nd = nextDiscovery(cd);
-      function awayLine(days, date){ return '<div class="ms-sub">' + days + (days === 1 ? " clear day" : " clear days") + " away" + (showDates && date ? " · " + fmtLong(date) : "") + '</div>'; }
+      function awayLine(days, date){ return '<div class="ms-sub">' + days + (days === 1 ? " day" : " days") + " away" + (showDates && date ? " · " + fmtLong(date) : "") + '</div>'; }
       var html =
         '<div class="ms-top"><span>Next milestone</span><b>' + nm.ico + " " + nm.name + '</b></div>' +
         '<div class="ms-bar"><i style="width:' + pct + '%"></i></div>' +
         '<div class="ms-note">Progress since your last milestone</div>' +
-        '<div class="ms-sub">' + left + (left === 1 ? " clear day" : " clear days") + " away · " + nm.meaning + (showDates && mDate ? " · " + fmtLong(mDate) : "") + '</div>';
+        '<div class="ms-sub">' + left + (left === 1 ? " day" : " days") + " away · " + nm.meaning + (showDates && mDate ? " · " + fmtLong(mDate) : "") + '</div>';
       if (gs) html += '<div class="ms-split"><div class="ms-top"><span>Next growth stage</span><b>🌱 ' + gs.label + '</b></div>' + awayLine(gs.days, gs.date) + '</div>';
       if (nd && (!gs || nd.v !== gs.v)) html += '<div class="ms-split"><div class="ms-top"><span>Next discovery</span><b>🌿 ' + nd.label + '</b></div>' + awayLine(nd.days, nd.date) + '</div>';
       nextBox.innerHTML = html;
@@ -1620,7 +1622,7 @@
     wrap.innerHTML = "";
     var earnedList = milestones().filter(function (m) { return earned >= m.d; });
     if (earnedList.length === 0) {
-      wrap.innerHTML = '<div class="ms-empty">No milestones yet. Your first is one clear day away.</div>';
+      wrap.innerHTML = '<div class="ms-empty">No milestones yet. Your first is one day away.</div>';
     } else {
       earnedList.forEach(function (m) { wrap.appendChild(badgeEl(m, true)); });
     }
@@ -1702,7 +1704,7 @@
       name = (discovered||!surprise) ? (GROWTH_NAMES[idx]||'Growth stage') : 'Undiscovered illustration';
       projDate = a ? (val===365?anniversary(a,1):addDays(a,val)) : null;
       reqDays = (val===365 && a && projDate) ? (ordinal(projDate)-ordinal(a)) : val;
-      reqLabel = val===0?'Start of your streak':val===365?'1 year (actual anniversary)':val+' completed clear days';
+      reqLabel = val===0?'Start of your streak':val===365?'1 year (actual anniversary)':val+' completed days';
       art = botanicalArt(val);
     }
     document.getElementById('mPlant').innerHTML = hideArt ? '<div class="growth-lock lock-lg">🔒</div>' : art;
@@ -1710,7 +1712,7 @@
     document.getElementById('mSub').textContent = isForest ? 'Annual woodland reward' : 'Growth Collection illustration';
     document.getElementById('mBody').textContent = '';
     var rows=''; function row(k,v){return '<div class="ms-meta-row"><span>'+k+'</span><b>'+v+'</b></div>';}
-    rows += row('Clear days required', reqLabel);
+    rows += row('Days required', reqLabel);
     if(discovered){
       var H = (g.history && (isForest ? g.history.forests : g.history.stages)) || {};
       var hist = H[val];
@@ -1729,8 +1731,8 @@
       }
     } else {
       var left = Math.max(0, reqDays-cd);
-      rows += row('Completed clear days so far', cd);
-      rows += row('Clear days remaining', left+(left===1?' clear day':' clear days'));
+      rows += row('Completed days so far', cd);
+      rows += row('Days remaining', left+(left===1?' day':' days'));
       if(showDates && projDate){
         rows += row('Projected discovery', fmtFull(projDate)+' · 5:00 a.m.');
         var cdn=msCountdown(projDate);
@@ -2416,7 +2418,7 @@
   function applyPrivacy(){document.body.classList.toggle("privacy",!!db.privacy);document.getElementById("privacyToggle").checked=!!db.privacy;document.getElementById("discreetToggle").checked=!!db.discreet;document.title=db.discreet?"Daily Notes":"ClearDays";document.querySelector(".brand").textContent=db.discreet?"Daily Notes":"ClearDays";}
   document.getElementById("privacyToggle").onchange=function(){db.privacy=this.checked;save();applyPrivacy();};
   document.getElementById("discreetToggle").onchange=function(){db.discreet=this.checked;save();applyPrivacy();};
-  var VERSION="1.4.0";
+  var VERSION="1.4.1";
   async function checkUpdate(manual){try{var res=await fetch("./version.json?t="+Date.now(),{cache:"no-store"});if(!res.ok)throw Error();var latest=await res.json();if(latest.version!==VERSION){var el=document.getElementById("releaseNotice");el.hidden=false;el.textContent="A different ClearDays version is available. Back up, then reopen or refresh the app.";}else if(manual)alert("ClearDays is up to date ("+VERSION+").");}catch(e){if(manual)alert("Could not check for updates. Check connection or GitHub deployment.");}}
   document.getElementById("checkUpdate").onclick=function(){checkUpdate(true);};
   // Growth artwork uses completed sobriety days; day zero is the planted seed.
