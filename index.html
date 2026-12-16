@@ -229,6 +229,12 @@
   .cv-when input { flex: 1; min-width: 0; }
   .cv-log-actions { display: flex; gap: 8px; margin-top: 16px; }
   .cv-del { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--mauve); font-size: 13px; cursor: pointer; }
+  .cv-done { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); margin: 16px 0 10px; cursor: pointer; }
+  .cv-done input { width: 18px; height: 18px; flex: 0 0 auto; }
+  .cv-done span { color: var(--muted); font-size: 12.5px; }
+  .cv-explain { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin: 20px 2px 4px; }
+  .cv-explain p { margin: 0 0 8px; }
+  .cv-explain p:last-child { margin: 0; font-style: italic; }
   #cvPending { margin-top: 14px; }
   .cv-pend-head { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 4px; }
   .cv-pend-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; margin-top: 8px; }
@@ -551,12 +557,12 @@
     <div class="badges" id="badges"></div>
   </div>
 
-  <div id="growthHome"><div class="sec-title">My Growth Collection <span class="link" id="growthOpen">View collection →</span></div><div class="ms-sub" id="growthSummary"></div></div>
-
   <!-- Craving tracker (compact) -->
   <div id="cravingHome"><div class="sec-title">My First 100 Cravings <span class="link" id="cravingOpen">Open tracker →</span></div>
     <div class="cv-home-bar"><div class="ms-bar" style="margin:0;flex:1;"><i id="cvHomeBar"></i></div><span class="cv-home-count" id="cvHomeCount">0 / 100</span></div>
     <div class="ms-sub" id="cravingSummary"></div></div>
+
+  <div id="growthHome"><div class="sec-title">My Growth Collection <span class="link" id="growthOpen">View collection →</span></div><div class="ms-sub" id="growthSummary"></div></div>
   <!-- Meetings -->
   <div class="sec-title" id="meetings">Find a Meeting</div>
   <div class="meetings" id="meetingsList"></div>
@@ -724,6 +730,10 @@
     <button class="meeting-link" id="cvRenameBtn" type="button" style="width:100%;text-align:left;cursor:pointer;">Rename this tracker</button>
     <button class="meeting-link" id="cvResetBtn" type="button" style="width:100%;text-align:left;cursor:pointer;color:var(--mauve);">Reset tracker</button>
   </div>
+  <div class="cv-explain">
+    <p>Every craving is an opportunity to practice making a different choice. As you work through cravings without drinking, add a leaf to your collection. Watch your progress grow as you build confidence in your ability to navigate urges, one craving at a time.</p>
+    <p>Your first 100 cravings aren't a finish line. They're 100 reminders that an urge doesn't have to become an action.</p>
+  </div>
 </div>
 
 <!-- Log a craving sheet -->
@@ -732,7 +742,7 @@
   <div class="grabber"></div>
   <button class="sheet-x" id="cvLogClose" type="button" aria-label="Close">✕</button>
   <h3 id="cvLogTitle">Log a Craving</h3>
-  <div class="cv-support">One craving at a time.</div>
+  <div class="cv-support">One craving at a time. Each craving you work through is another opportunity to build confidence in your ability to remain sober.</div>
 
   <div class="field-label">When</div>
   <div class="cv-when"><input type="date" id="cvDate"><input type="time" id="cvTime"></div>
@@ -747,10 +757,8 @@
   <textarea id="cvReflect" placeholder="How are you feeling right now?"></textarea>
   <div class="s-date" style="margin-top:6px;">Saved to your journal with a Craving tag.</div>
 
-  <div class="cv-log-actions">
-    <button class="btn dlg-cancel" id="cvSavePending" type="button">Save — navigating it</button>
-    <button class="btn btn-primary" id="cvSaveResolved" type="button">I navigated it ✓</button>
-  </div>
+  <label class="cv-done"><input type="checkbox" id="cvDone"> I already worked through this one <span>— adds a leaf now</span></label>
+  <button class="btn btn-primary" id="cvLogSave" type="button" style="width:100%;">Log craving</button>
   <button class="link cv-del" id="cvDelete" type="button" style="display:none;">Delete this craving</button>
 </div>
 
@@ -839,6 +847,7 @@
     if (!p.cravings || typeof p.cravings !== "object" || Array.isArray(p.cravings)) p.cravings = {};
     if (!p.cravings.name) p.cravings.name = "My First 100 Cravings";
     if (!("startDate" in p.cravings)) p.cravings.startDate = null;
+    if (!("streakAnchor" in p.cravings)) p.cravings.streakAnchor = null; // sobriety streak this tracker belongs to
     if (!Array.isArray(p.cravings.entries)) p.cravings.entries = [];
     if (!Array.isArray(p.cravingArchive)) p.cravingArchive = [];
     if (!p.entries) p.entries = [];
@@ -1685,14 +1694,14 @@
     document.getElementById('cvMeetings').innerHTML=meetingsPublicHTML();
     var e = id ? c.entries.filter(function(x){return x.id===id;})[0] : null;
     if(e){
-      document.getElementById('cvLogTitle').textContent=e.resolved?'Edit craving':'Craving in progress';
+      document.getElementById('cvLogTitle').textContent='Edit craving';
       document.getElementById('cvDate').value=e.date||todayKey();
       document.getElementById('cvTime').value=e.time||'';
       document.getElementById('cvInstead').value=e.note||'';
       document.getElementById('cvReflect').value = e.journalId ? (((db.entries||[]).filter(function(j){return j.id===e.journalId;})[0]||{}).text||'') : '';
+      document.getElementById('cvDone').checked = !!e.resolved;
       document.getElementById('cvDelete').style.display='';
-      document.getElementById('cvSavePending').style.display = e.resolved ? 'none' : '';
-      document.getElementById('cvSaveResolved').textContent = e.resolved ? 'Save changes' : 'I navigated it ✓';
+      document.getElementById('cvLogSave').textContent='Save changes';
     } else {
       document.getElementById('cvLogTitle').textContent='Log a Craving';
       var now=new Date();
@@ -1700,9 +1709,9 @@
       document.getElementById('cvTime').value=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
       document.getElementById('cvInstead').value='';
       document.getElementById('cvReflect').value='';
+      document.getElementById('cvDone').checked=false;
       document.getElementById('cvDelete').style.display='none';
-      document.getElementById('cvSavePending').style.display='';
-      document.getElementById('cvSaveResolved').textContent='I navigated it ✓';
+      document.getElementById('cvLogSave').textContent='Log craving';
     }
     document.getElementById('cvLogOverlay').style.zIndex='54'; document.getElementById('cvLogSheet').style.zIndex='55';
     document.getElementById('cvLogOverlay').classList.add('on'); document.getElementById('cvLogSheet').classList.add('on');
@@ -1729,21 +1738,27 @@
   }
   function cvStartIfNeeded(){ if(!db.cravings.startDate) db.cravings.startDate=todayKey(); }
   function cvAfterSave(){ if(!save()){ alert('Saved in memory only — keep the page open and back up now.'); } closeCvLog(); renderCravingSheet(); renderCravingHome(); }
-  document.getElementById('cvSavePending').onclick=function(){ var e=cvFindOrCreate(); cvApplyForm(e); cvStartIfNeeded(); cvAfterSave(); toast('Craving saved — you’ve got this',true); };
-  document.getElementById('cvSaveResolved').onclick=function(){
-    var was = cvEditingId && (db.cravings.entries.filter(function(x){return x.id===cvEditingId;})[0]||{}).resolved;
-    var e=cvFindOrCreate(); cvApplyForm(e);
-    if(!e.resolved){ e.resolved=true; e.resolvedTs=Date.now(); }
+  document.getElementById('cvLogSave').onclick=function(){
+    var done = document.getElementById('cvDone').checked;
+    var e=cvFindOrCreate(), wasResolved=!!e.resolved;
+    cvApplyForm(e);
+    if(done && !e.resolved){ e.resolved=true; e.resolvedTs=Date.now(); }
+    else if(!done && e.resolved){ e.resolved=false; e.resolvedTs=null; } // un-mark if they uncheck
     cvStartIfNeeded(); cvAfterSave();
-    if(!was) cvCelebrateLeaf();
+    if(e.resolved && !wasResolved) cvCelebrateLeaf();
+    else if(!e.resolved) toast('Craving logged — you’ve got this',true);
   };
+  function cvDeleteEntry(id, after){
+    var e=db.cravings.entries.filter(function(x){return x.id===id;})[0];
+    if(e&&e.journalId) db.entries=(db.entries||[]).filter(function(x){return x.id!==e.journalId;}); // remove its linked reflection
+    db.cravings.entries=db.cravings.entries.filter(function(x){return x.id!==id;});
+    save(); renderCravingSheet(); renderCravingHome(); toast('Craving deleted',false);
+    if(after) after();
+  }
   document.getElementById('cvDelete').onclick=function(){
     if(!cvEditingId) return;
     if(!confirm('Delete this craving? Its leaf will be removed.')) return;
-    var e=db.cravings.entries.filter(function(x){return x.id===cvEditingId;})[0];
-    if(e&&e.journalId) db.entries=(db.entries||[]).filter(function(x){return x.id!==e.journalId;});
-    db.cravings.entries=db.cravings.entries.filter(function(x){return x.id!==cvEditingId;});
-    save(); closeCvLog(); renderCravingSheet(); renderCravingHome(); toast('Craving deleted',false);
+    var id=cvEditingId; cvDeleteEntry(id, closeCvLog);
   };
   function cvMarkNavigated(id){
     var e=db.cravings.entries.filter(function(x){return x.id===id;})[0]; if(!e||e.resolved) return;
@@ -1765,18 +1780,42 @@
       '<div class="s-date" style="margin-top:4px;">'+cvWhen(e)+'</div>'+
       (e.note?'<div style="margin-top:12px;font-size:13.5px;color:var(--ink);line-height:1.5;"><b>What I did instead</b><br>'+esc(e.note)+'</div>':'')+
       (j?'<div style="margin-top:12px;font-size:13.5px;color:var(--ink);line-height:1.5;"><b>Reflection</b><br>'+esc(j)+'</div>':'')+
-      '<div style="display:flex;gap:8px;margin-top:16px;">'+(editable?'<button class="btn dlg-cancel" id="cvLiEdit">Edit</button>':'')+'<button class="btn btn-primary" id="cvLiClose">Close</button></div>';
+      '<div style="display:flex;gap:8px;margin-top:16px;">'+(editable?'<button class="btn dlg-cancel" id="cvLiEdit">Edit</button>':'')+'<button class="btn btn-primary" id="cvLiClose">Close</button></div>'+
+      (editable?'<button class="link cv-del" id="cvLiDel" style="display:block;">Delete this craving</button>':'');
     document.body.appendChild(dlg); dlg.addEventListener('close',function(){dlg.remove();});
     dlg.querySelector('#cvLiClose').onclick=function(){dlg.close();};
-    if(editable) dlg.querySelector('#cvLiEdit').onclick=function(){ dlg.close(); openCvLog(e.id); };
+    if(editable){
+      dlg.querySelector('#cvLiEdit').onclick=function(){ dlg.close(); openCvLog(e.id); };
+      dlg.querySelector('#cvLiDel').onclick=function(){ if(confirm('Delete this craving? Its leaf will be removed.')) cvDeleteEntry(e.id, function(){ dlg.close(); }); };
+    }
     dlg.showModal();
   }
 
   function cvArchiveCurrent(){
     var c=db.cravings;
-    db.cravingArchive.push({ id:'arc'+Date.now(), name:c.name||'My First 100 Cravings', startDate:c.startDate, endDate:todayKey(), count:cvCount(c), entries:c.entries.slice() });
-    db.cravings={ name:'My First 100 Cravings', startDate:null, entries:[] };
+    db.cravingArchive.push({ id:'arc'+Date.now(), name:c.name||'My First 100 Cravings', startDate:c.startDate, endDate:todayKey(), count:cvCount(c), entries:c.entries.slice(), auto:false });
+    db.cravings={ name:'My Next 100 Cravings', startDate:null, streakAnchor:clearAnchor(), entries:[] };
     save(); renderCravingSheet(); renderCravingHome(); toast('Tracker saved to history',false);
+  }
+  // Tie the active tracker to the current sobriety streak. When the streak breaks (a drinking day
+  // moves clearAnchor), auto-archive the tracker and start fresh; if that day is later removed and the
+  // streak is restored, bring the archived tracker back so no leaves are lost. Idempotent + safe to
+  // call on every render (returns immediately when the streak is unchanged).
+  function syncCravingStreak(){
+    var a=clearAnchor(), c=db.cravings;
+    if(c.streakAnchor==null){ c.streakAnchor=a; return false; }
+    if(a===c.streakAnchor) return false;
+    // Archive the current tracker only if it holds something (don't create empty archives).
+    if(c.entries.length){
+      // Avoid duplicate auto-archives for the same streak.
+      db.cravingArchive=db.cravingArchive.filter(function(x){return !(x.auto && x.streakAnchor===c.streakAnchor);});
+      db.cravingArchive.push({ id:'arc'+Date.now()+''+Math.floor(Math.random()*99), name:c.name, startDate:c.startDate, endDate:(lastSlipKey(db.startDate)||todayKey()), count:cvCount(c), entries:c.entries.slice(), auto:true, streakAnchor:c.streakAnchor });
+    }
+    // If a prior auto-archive belongs to the NEW anchor (a correction/undo), restore it instead of starting empty.
+    var idx=-1; for(var i=db.cravingArchive.length-1;i>=0;i--){ if(db.cravingArchive[i].auto && db.cravingArchive[i].streakAnchor===a){ idx=i; break; } }
+    if(idx>=0){ var r=db.cravingArchive.splice(idx,1)[0]; c.name=r.name; c.startDate=r.startDate; c.entries=r.entries; }
+    else { c.name=(db.cravingArchive.length>0?'My Next 100 Cravings':'My First 100 Cravings'); c.startDate=null; c.entries=[]; }
+    c.streakAnchor=a; save(); return true;
   }
   function cvResetDialog(){
     var dlg=document.createElement('dialog'); dlg.style.cssText='width:min(92vw,420px);border:0;border-radius:15px;padding:18px;';
@@ -1790,7 +1829,7 @@
     document.body.appendChild(dlg); dlg.addEventListener('close',function(){dlg.remove();});
     dlg.querySelector('#cvRsCancel').onclick=function(){dlg.close();};
     dlg.querySelector('#cvRsSave').onclick=function(){ dlg.close(); cvArchiveCurrent(); };
-    dlg.querySelector('#cvRsWipe').onclick=function(){ if(confirm('Permanently clear this tracker’s cravings? This cannot be undone. (Journal reflections stay in your journal.)')){ db.cravings={name:'My First 100 Cravings',startDate:null,entries:[]}; save(); renderCravingSheet(); renderCravingHome(); dlg.close(); toast('Tracker reset',false); } };
+    dlg.querySelector('#cvRsWipe').onclick=function(){ if(confirm('Permanently clear this tracker’s cravings? This cannot be undone. (Journal reflections stay in your journal.)')){ db.cravings={name:'My First 100 Cravings',startDate:null,streakAnchor:clearAnchor(),entries:[]}; save(); renderCravingSheet(); renderCravingHome(); dlg.close(); toast('Tracker reset',false); } };
     dlg.showModal();
   }
 
@@ -2764,7 +2803,7 @@
   function applyPrivacy(){document.body.classList.toggle("privacy",!!db.privacy);document.getElementById("privacyToggle").checked=!!db.privacy;document.getElementById("discreetToggle").checked=!!db.discreet;document.title=db.discreet?"Daily Notes":"ClearDays";document.querySelector(".brand").textContent=db.discreet?"Daily Notes":"ClearDays";}
   document.getElementById("privacyToggle").onchange=function(){db.privacy=this.checked;save();applyPrivacy();};
   document.getElementById("discreetToggle").onchange=function(){db.discreet=this.checked;save();applyPrivacy();};
-  var VERSION="1.5.0";
+  var VERSION="1.6.0";
   async function checkUpdate(manual){try{var res=await fetch("./version.json?t="+Date.now(),{cache:"no-store"});if(!res.ok)throw Error();var latest=await res.json();if(latest.version!==VERSION){var el=document.getElementById("releaseNotice");el.hidden=false;el.textContent="A different ClearDays version is available. Back up, then reopen or refresh the app.";}else if(manual)alert("ClearDays is up to date ("+VERSION+").");}catch(e){if(manual)alert("Could not check for updates. Check connection or GitHub deployment.");}}
   document.getElementById("checkUpdate").onclick=function(){checkUpdate(true);};
   // Growth artwork uses completed sobriety days; day zero is the planted seed.
@@ -2840,7 +2879,7 @@
   document.getElementById('growthOpen').onclick=openGrowth;document.getElementById('growthClose').onclick=closeGrowth;document.getElementById('growthOverlay').onclick=closeGrowth;document.getElementById('growthFromSettings').onclick=function(){closeSettings();openGrowth();};
   [['growthSurprise','surprise'],['growthDates','dates'],['growthHomeToggle','home']].forEach(function(pair){document.getElementById(pair[0]).onchange=function(){db.growth[pair[1]]=this.checked;save();renderMilestones();renderGrowth();};});
 
-  function renderAll() { renderHero(); renderGoals(); renderCalendar(); renderMilestones(); recordGrowth(true); renderGrowth(); renderCravingHome(); }
+  function renderAll() { syncCravingStreak(); renderHero(); renderGoals(); renderCalendar(); renderMilestones(); recordGrowth(true); renderGrowth(); renderCravingHome(); }
   // Keep the first-day hourly growth + countdown live while open, and refresh fully on return.
   setInterval(function(){ if (!document.hidden) { renderHero(); renderMilestones(); } }, 30000);
   document.addEventListener("visibilitychange", function(){ if (!document.hidden) renderAll(); });
