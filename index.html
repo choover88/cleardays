@@ -212,6 +212,34 @@
   .ms-progress { font-size: 13px; color: var(--muted); margin-top: 12px; }
   .ms-note { font-size: 12px; color: var(--muted); margin-top: 8px; opacity: 0.9; }
   .badge.tappable, .growth-card.tappable { cursor: pointer; }
+  /* Craving tracker */
+  #cravingHome .cv-home-bar { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; }
+  .cv-home-count { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .cv-counter { text-align: center; margin-top: 8px; }
+  .cv-counter b { font-family: var(--brand); font-weight: 700; font-size: 34px; color: var(--blue-deep); }
+  .cv-counter span { font-size: 12.5px; color: var(--muted); margin-left: 6px; }
+  .cv-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px 4px; margin: 16px 0 6px; }
+  .cv-leaf { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .cv-leaf svg { width: 100%; height: auto; max-width: 26px; display: block; }
+  .cv-leaf.earned { cursor: pointer; }
+  .cv-leaf small { font-size: 8px; line-height: 1; color: var(--muted); }
+  .cv-actions { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .cv-support { text-align: center; font-size: 14px; color: var(--blue-deep); font-weight: 600; margin: 2px 0 12px; }
+  .cv-when { display: flex; gap: 8px; }
+  .cv-when input { flex: 1; min-width: 0; }
+  .cv-log-actions { display: flex; gap: 8px; margin-top: 16px; }
+  .cv-del { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--mauve); font-size: 13px; cursor: pointer; }
+  #cvPending { margin-top: 14px; }
+  .cv-pend-head { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 4px; }
+  .cv-pend-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; margin-top: 8px; }
+  .cv-pend-when { font-size: 12px; color: var(--muted); }
+  .cv-pend-note { font-size: 13px; color: var(--ink); }
+  .cv-pend-nav { border: 0; background: var(--blue); color: #fff; border-radius: 9px; padding: 7px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; font-family: var(--sans); }
+  .cv-hist-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 10px; cursor: pointer; }
+  .cv-hist-item h4 { font-family: var(--brand); font-size: 14px; color: var(--charcoal); margin: 0 0 3px; font-weight: 600; }
+  .cv-hist-item .s-date { margin: 0; }
+  .cv-mini-grid { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; margin-top: 8px; }
+  .cv-mini-grid i { aspect-ratio: 1; border-radius: 2px; display: block; }
   .growth-lock.lock-lg { font-size: 40px; display: flex; align-items: center; justify-content: center; height: 100%; opacity: 0.55; }
   .badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
   .badge { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 13px 8px; text-align: center; opacity: 0.5; }
@@ -300,6 +328,8 @@
   .gear:active { background: var(--line-soft); }
   /* hero start-date line */
   .hero-since { font-size: 12px; opacity: 0.9; margin-top: 6px; cursor: pointer; line-height: 1.4; }
+  .hero-best { font-size: 12px; opacity: 0.75; margin-top: 3px; line-height: 1.4; }
+  .hero-best:empty { display: none; }
   .hero-since .since-date { font-weight: 600; }
   .hero-since u { text-underline-offset: 2px; }
   /* settings controls */
@@ -454,6 +484,7 @@
       <div class="hero-num" id="heroNum">0</div>
       <div class="hero-unit" id="heroUnit">clear days</div>
       <div class="hero-since" id="heroSince"><u>Set your start date</u></div>
+      <div class="hero-best" id="heroBest"></div>
     </div>
     <div class="hero-plant" id="heroPlant"></div>
     <div class="hero-milestone" id="heroMilestone"></div>
@@ -521,6 +552,11 @@
   </div>
 
   <div id="growthHome"><div class="sec-title">My Growth Collection <span class="link" id="growthOpen">View collection →</span></div><div class="ms-sub" id="growthSummary"></div></div>
+
+  <!-- Craving tracker (compact) -->
+  <div id="cravingHome"><div class="sec-title">My First 100 Cravings <span class="link" id="cravingOpen">Open tracker →</span></div>
+    <div class="cv-home-bar"><div class="ms-bar" style="margin:0;flex:1;"><i id="cvHomeBar"></i></div><span class="cv-home-count" id="cvHomeCount">0 / 100</span></div>
+    <div class="ms-sub" id="cravingSummary"></div></div>
   <!-- Meetings -->
   <div class="sec-title" id="meetings">Find a Meeting</div>
   <div class="meetings" id="meetingsList"></div>
@@ -669,6 +705,55 @@
 </div>
 
 <div class="overlay" id="growthOverlay"></div><div class="sheet" id="growthSheet"><div class="grabber"></div><button class="sheet-x" id="growthClose" type="button" aria-label="Close collection">✕</button><h3>My Growth Collection</h3><div class="s-date" id="growthCount"></div><div class="ms-bar" style="margin:2px 2px 16px;"><i id="growthBar"></i></div><div class="badges" id="growthGrid"></div><div class="field-label">My Forest</div><div id="growthForest"></div></div>
+
+<!-- Craving tracker sheet -->
+<div class="overlay" id="cvOverlay"></div>
+<div class="sheet" id="cvSheet">
+  <div class="grabber"></div>
+  <button class="sheet-x" id="cvClose" type="button" aria-label="Close tracker">✕</button>
+  <h3 id="cvTitle">My First 100 Cravings</h3>
+  <div class="s-date" id="cvStarted"></div>
+  <div class="cv-counter"><b id="cvCount">0</b><span>of 100 navigated</span></div>
+  <div class="ms-bar" style="margin:4px 2px 14px;"><i id="cvBar"></i></div>
+  <button class="btn btn-primary" id="cvLogBtn" style="width:100%;">Log a Craving</button>
+  <div id="cvPending"></div>
+  <div class="cv-grid" id="cvGrid"></div>
+  <div class="cv-actions">
+    <button class="meeting-link" id="cvImageBtn" type="button" style="width:100%;text-align:left;cursor:pointer;">Save tracker as image</button>
+    <button class="meeting-link" id="cvHistoryBtn" type="button" style="width:100%;text-align:left;cursor:pointer;">Saved trackers</button>
+    <button class="meeting-link" id="cvRenameBtn" type="button" style="width:100%;text-align:left;cursor:pointer;">Rename this tracker</button>
+    <button class="meeting-link" id="cvResetBtn" type="button" style="width:100%;text-align:left;cursor:pointer;color:var(--mauve);">Reset tracker</button>
+  </div>
+</div>
+
+<!-- Log a craving sheet -->
+<div class="overlay" id="cvLogOverlay"></div>
+<div class="sheet" id="cvLogSheet">
+  <div class="grabber"></div>
+  <button class="sheet-x" id="cvLogClose" type="button" aria-label="Close">✕</button>
+  <h3 id="cvLogTitle">Log a Craving</h3>
+  <div class="cv-support">One craving at a time.</div>
+
+  <div class="field-label">When</div>
+  <div class="cv-when"><input type="date" id="cvDate"><input type="time" id="cvTime"></div>
+
+  <div class="field-label">What will I do instead? <span style="text-transform:none;font-weight:400;">· optional</span></div>
+  <textarea id="cvInstead" placeholder="A walk, call someone, a glass of water…"></textarea>
+
+  <div class="field-label">Find a Meeting</div>
+  <div class="meetings" id="cvMeetings"></div>
+
+  <div class="field-label">A moment to reflect <span style="text-transform:none;font-weight:400;">· optional</span></div>
+  <textarea id="cvReflect" placeholder="How are you feeling right now?"></textarea>
+  <div class="s-date" style="margin-top:6px;">Saved to your journal with a Craving tag.</div>
+
+  <div class="cv-log-actions">
+    <button class="btn dlg-cancel" id="cvSavePending" type="button">Save — navigating it</button>
+    <button class="btn btn-primary" id="cvSaveResolved" type="button">I navigated it ✓</button>
+  </div>
+  <button class="link cv-del" id="cvDelete" type="button" style="display:none;">Delete this craving</button>
+</div>
+
 <!-- Milestone detail sheet -->
 <div class="overlay" id="mOverlay"></div>
 <div class="sheet" id="mSheet">
@@ -750,6 +835,12 @@
     if (!p.growth.history.forests) p.growth.history.forests = {};
     ["surprise","dates","home"].forEach(function(k){if(typeof p.growth[k]!=="boolean")p.growth[k]=true;});
     if (!p.pastStreaks) p.pastStreaks = [];
+    // Craving tracker ("My First 100 Cravings") — kept entirely separate from sobriety data.
+    if (!p.cravings || typeof p.cravings !== "object" || Array.isArray(p.cravings)) p.cravings = {};
+    if (!p.cravings.name) p.cravings.name = "My First 100 Cravings";
+    if (!("startDate" in p.cravings)) p.cravings.startDate = null;
+    if (!Array.isArray(p.cravings.entries)) p.cravings.entries = [];
+    if (!Array.isArray(p.cravingArchive)) p.cravingArchive = [];
     if (!p.entries) p.entries = [];
     if (!p.customTags) p.customTags = [];
     delete p.protectDays;
@@ -832,17 +923,10 @@
     while (isOnTrack(k)) { count++; k = addDays(k, -1); }
     return count;
   }
+  // Longest clear streak ever: the current run or the best previously saved streak, whichever is greater.
   function longestStreak() {
-    var keys = Object.keys(db.days).filter(function (k) { return db.days[k].drinks === 0; });
-    if (!keys.length) return 0;
-    var set = {}; keys.forEach(function (k) { set[k] = true; });
-    var best = 0;
-    keys.forEach(function (k) {
-      if (set[addDays(k, -1)]) return; // not a run start
-      var run = 0, cur = k;
-      while (set[cur]) { run++; cur = addDays(cur, 1); }
-      if (run > best) best = run;
-    });
+    var best = clearDays();
+    (db.pastStreaks || []).forEach(function (s) { if (+s.days > best) best = +s.days; });
     return best;
   }
   function totalClear() {
@@ -1002,6 +1086,10 @@
     document.getElementById("heroSince").innerHTML = db.startDate
       ? "<span class=\"since-date\"><u>" + fmtLong(clearAnchor()) + " · 5 AM</u></span>"
       : "<span class=\"since-date\"><u>set start date</u></span>";
+    var best = longestStreak();
+    document.getElementById("heroBest").textContent = (begun && best > 0)
+      ? ("Longest streak: " + best + (best === 1 ? " day" : " days") + (best === cd ? " · your best yet" : ""))
+      : "";
     document.getElementById("heroPlant").innerHTML = currentGrowthArt();
     var nm = nextMilestone(cd);
     var line;
@@ -1527,6 +1615,265 @@
   }
   document.getElementById('shareProgress').addEventListener('click',shareProgressDialog);
 
+  // ========== Craving tracker: "My First 100 Cravings" ==========
+  var CRAVE_CAP = 100;
+  function cvLeafSVG(earned){
+    var fill = earned ? '#9cb29b' : '#e7ece6', vein = earned ? 'rgba(255,255,255,0.6)' : 'transparent';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C9 5 4 11 4 18c0 .9 .2 1.8 .6 2.6C11 20 20 15 20 4Z" fill="'+fill+'"/><path d="M6.5 18.5C10 13 14 9 18.5 6.5" stroke="'+vein+'" stroke-width="1.1" fill="none" stroke-linecap="round"/></svg>';
+  }
+  function cvResolvedEntries(c){ return (c.entries||[]).filter(function(e){return e.resolved;}); }
+  function cvPendingEntries(c){ return (c.entries||[]).filter(function(e){return !e.resolved;}); }
+  function cvCount(c){ return cvResolvedEntries(c).length; }
+  // Resolved entries in the order their leaves filled.
+  function cvLeafEntries(c){ return cvResolvedEntries(c).slice().sort(function(a,b){ return (a.resolvedTs||a.ts)-(b.resolvedTs||b.ts); }); }
+  // For future Insights/calendar: how many cravings were recorded on a given day.
+  function cravingsOnDay(key){ return ((db.cravings||{}).entries||[]).filter(function(e){return e.date===key;}).length; }
+  function cvWhen(e){
+    var d = fmtLong(e.date || todayKey());
+    if (e.time){ var p=e.time.split(':'),h=+p[0],m=+p[1],ap=h<12?'AM':'PM',h12=h%12||12; return d+' · '+h12+':'+(m<10?'0'+m:m)+' '+ap; }
+    return d;
+  }
+  function cvEntryTs(e){
+    var d=(e.date||todayKey()).split('-').map(Number), dt=new Date(d[0],d[1]-1,d[2]);
+    if(e.time){ var t=e.time.split(':'); dt.setHours(+t[0],+t[1],0,0); } else dt.setHours(12,0,0,0);
+    return dt.getTime();
+  }
+  function meetingsPublicHTML(){
+    var list=db.meetings||[];
+    if(!list.length) return '<div class="goals-empty">No meetings yet — add them in Settings.</div>';
+    return list.map(function(m){ return '<a class="mtg" href="'+m.url+'" target="_blank" rel="noopener"><span><div class="m-name">'+esc(m.name)+'</div><div class="m-who">'+esc(m.who||'')+'</div></span><span class="m-go">Open <svg class="lnk-arr" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M5 3.5H8.5V7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>'; }).join('');
+  }
+
+  function renderCravingHome(){
+    var c=db.cravings, n=Math.min(CRAVE_CAP,cvCount(c));
+    document.getElementById('cvHomeBar').style.width=(n/CRAVE_CAP*100)+'%';
+    document.getElementById('cvHomeCount').textContent=n+' / '+CRAVE_CAP;
+    var sum;
+    if(!c.entries.length) sum='Fill a leaf each time you get through a craving without drinking.';
+    else { var pend=cvPendingEntries(c).length; sum=n+' navigated'+(c.startDate?' · since '+fmtLong(c.startDate):'')+(pend?' · '+pend+' in progress':''); }
+    document.getElementById('cravingSummary').textContent=sum;
+  }
+  function cvGridHTML(leafCount, clickable){
+    var s='';
+    for(var i=0;i<CRAVE_CAP;i++){ var earned=i<leafCount; s+='<div class="cv-leaf'+(earned&&clickable?' earned':'')+'"'+(earned&&clickable?' data-i="'+i+'"':'')+'>'+cvLeafSVG(earned)+'<small>'+(i+1)+'</small></div>'; }
+    return s;
+  }
+  function renderCravingSheet(){
+    var c=db.cravings, n=Math.min(CRAVE_CAP,cvCount(c));
+    document.getElementById('cvTitle').textContent=c.name||'My First 100 Cravings';
+    document.getElementById('cvStarted').textContent=c.startDate?('Started '+fmtLong(c.startDate)):'Not started yet';
+    document.getElementById('cvCount').textContent=n;
+    document.getElementById('cvBar').style.width=(n/CRAVE_CAP*100)+'%';
+    var pend=cvPendingEntries(c), pe=document.getElementById('cvPending');
+    if(pend.length){
+      pe.innerHTML='<div class="cv-pend-head">In progress</div>'+pend.map(function(e){
+        return '<div class="cv-pend-item" data-id="'+e.id+'"><span><div class="cv-pend-note">'+(esc(e.note)||'Craving')+'</div><div class="cv-pend-when">'+cvWhen(e)+'</div></span><button class="cv-pend-nav" data-id="'+e.id+'">I navigated it ✓</button></div>';
+      }).join('');
+      Array.prototype.forEach.call(pe.querySelectorAll('.cv-pend-nav'),function(btn){ btn.addEventListener('click',function(ev){ ev.stopPropagation(); cvMarkNavigated(btn.getAttribute('data-id')); }); });
+      Array.prototype.forEach.call(pe.querySelectorAll('.cv-pend-item'),function(it){ it.addEventListener('click',function(){ openCvLog(it.getAttribute('data-id')); }); });
+    } else pe.innerHTML='';
+    var grid=document.getElementById('cvGrid'); grid.innerHTML=cvGridHTML(cvLeafEntries(c).length, true);
+    Array.prototype.forEach.call(grid.querySelectorAll('.cv-leaf.earned'),function(el){ el.addEventListener('click',function(){ openCvLeaf(+el.getAttribute('data-i')); }); });
+  }
+  function openCraving(){ renderCravingSheet(); document.getElementById('cvOverlay').classList.add('on'); document.getElementById('cvSheet').classList.add('on'); }
+  function closeCraving(){ document.getElementById('cvOverlay').classList.remove('on'); document.getElementById('cvSheet').classList.remove('on'); }
+
+  var cvEditingId=null;
+  function openCvLog(id){
+    cvEditingId=id||null;
+    var c=db.cravings;
+    document.getElementById('cvMeetings').innerHTML=meetingsPublicHTML();
+    var e = id ? c.entries.filter(function(x){return x.id===id;})[0] : null;
+    if(e){
+      document.getElementById('cvLogTitle').textContent=e.resolved?'Edit craving':'Craving in progress';
+      document.getElementById('cvDate').value=e.date||todayKey();
+      document.getElementById('cvTime').value=e.time||'';
+      document.getElementById('cvInstead').value=e.note||'';
+      document.getElementById('cvReflect').value = e.journalId ? (((db.entries||[]).filter(function(j){return j.id===e.journalId;})[0]||{}).text||'') : '';
+      document.getElementById('cvDelete').style.display='';
+      document.getElementById('cvSavePending').style.display = e.resolved ? 'none' : '';
+      document.getElementById('cvSaveResolved').textContent = e.resolved ? 'Save changes' : 'I navigated it ✓';
+    } else {
+      document.getElementById('cvLogTitle').textContent='Log a Craving';
+      var now=new Date();
+      document.getElementById('cvDate').value=todayKey();
+      document.getElementById('cvTime').value=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+      document.getElementById('cvInstead').value='';
+      document.getElementById('cvReflect').value='';
+      document.getElementById('cvDelete').style.display='none';
+      document.getElementById('cvSavePending').style.display='';
+      document.getElementById('cvSaveResolved').textContent='I navigated it ✓';
+    }
+    document.getElementById('cvLogOverlay').style.zIndex='54'; document.getElementById('cvLogSheet').style.zIndex='55';
+    document.getElementById('cvLogOverlay').classList.add('on'); document.getElementById('cvLogSheet').classList.add('on');
+  }
+  function closeCvLog(){ document.getElementById('cvLogOverlay').classList.remove('on'); document.getElementById('cvLogSheet').classList.remove('on'); document.getElementById('cvLogOverlay').style.zIndex=''; document.getElementById('cvLogSheet').style.zIndex=''; cvEditingId=null; }
+
+  function cvApplyForm(e){
+    e.date = document.getElementById('cvDate').value || todayKey();
+    e.time = document.getElementById('cvTime').value || null;
+    e.note = document.getElementById('cvInstead').value.trim();
+    var ref = document.getElementById('cvReflect').value.trim(), ts=cvEntryTs(e);
+    if(ref){
+      var j = e.journalId ? (db.entries||[]).filter(function(x){return x.id===e.journalId;})[0] : null;
+      if(j){ j.text=ref; j.tag='Craving'; j.ts=ts; }
+      else { var nj={ id:'cj'+e.id, ts:ts, tag:'Craving', text:ref }; db.entries.push(nj); e.journalId=nj.id; }
+    } else if(e.journalId){ // reflection cleared -> drop the linked journal entry (no orphan/dup)
+      db.entries=(db.entries||[]).filter(function(x){return x.id!==e.journalId;}); e.journalId=null;
+    }
+  }
+  function cvFindOrCreate(){
+    if(cvEditingId){ return db.cravings.entries.filter(function(x){return x.id===cvEditingId;})[0]; }
+    var e={ id:'cv'+Date.now()+''+Math.floor(Math.random()*999), ts:Date.now(), date:todayKey(), time:null, note:'', resolved:false, resolvedTs:null, journalId:null };
+    db.cravings.entries.push(e); return e;
+  }
+  function cvStartIfNeeded(){ if(!db.cravings.startDate) db.cravings.startDate=todayKey(); }
+  function cvAfterSave(){ if(!save()){ alert('Saved in memory only — keep the page open and back up now.'); } closeCvLog(); renderCravingSheet(); renderCravingHome(); }
+  document.getElementById('cvSavePending').onclick=function(){ var e=cvFindOrCreate(); cvApplyForm(e); cvStartIfNeeded(); cvAfterSave(); toast('Craving saved — you’ve got this',true); };
+  document.getElementById('cvSaveResolved').onclick=function(){
+    var was = cvEditingId && (db.cravings.entries.filter(function(x){return x.id===cvEditingId;})[0]||{}).resolved;
+    var e=cvFindOrCreate(); cvApplyForm(e);
+    if(!e.resolved){ e.resolved=true; e.resolvedTs=Date.now(); }
+    cvStartIfNeeded(); cvAfterSave();
+    if(!was) cvCelebrateLeaf();
+  };
+  document.getElementById('cvDelete').onclick=function(){
+    if(!cvEditingId) return;
+    if(!confirm('Delete this craving? Its leaf will be removed.')) return;
+    var e=db.cravings.entries.filter(function(x){return x.id===cvEditingId;})[0];
+    if(e&&e.journalId) db.entries=(db.entries||[]).filter(function(x){return x.id!==e.journalId;});
+    db.cravings.entries=db.cravings.entries.filter(function(x){return x.id!==cvEditingId;});
+    save(); closeCvLog(); renderCravingSheet(); renderCravingHome(); toast('Craving deleted',false);
+  };
+  function cvMarkNavigated(id){
+    var e=db.cravings.entries.filter(function(x){return x.id===id;})[0]; if(!e||e.resolved) return;
+    e.resolved=true; e.resolvedTs=Date.now(); save(); renderCravingSheet(); renderCravingHome(); cvCelebrateLeaf();
+  }
+  function cvCelebrateLeaf(){
+    var n=cvCount(db.cravings);
+    if(n>=CRAVE_CAP){ confettiBurst(); setTimeout(function(){ if(confirm('100 cravings navigated — that is a remarkable act of care for yourself. Save this tracker to your history and start a fresh one?')) cvArchiveCurrent(); }, 350); }
+    else { confettiBurst(); toast('Leaf '+Math.min(n,CRAVE_CAP)+' earned 🌿',true); }
+  }
+  function openCvLeaf(i){
+    var e=cvLeafEntries(db.cravings)[i]; if(!e) return;
+    cvLeafInfoDialog(e,i,true);
+  }
+  function cvLeafInfoDialog(e,i,editable){
+    var j = e.journalId ? ((db.entries||[]).filter(function(x){return x.id===e.journalId;})[0]||{}).text : '';
+    var dlg=document.createElement('dialog'); dlg.style.cssText='width:min(92vw,420px);border:0;border-radius:15px;padding:18px;';
+    dlg.innerHTML='<div style="font-family:var(--brand);font-weight:600;font-size:16px;color:var(--charcoal);">Craving '+(i+1)+'</div>'+
+      '<div class="s-date" style="margin-top:4px;">'+cvWhen(e)+'</div>'+
+      (e.note?'<div style="margin-top:12px;font-size:13.5px;color:var(--ink);line-height:1.5;"><b>What I did instead</b><br>'+esc(e.note)+'</div>':'')+
+      (j?'<div style="margin-top:12px;font-size:13.5px;color:var(--ink);line-height:1.5;"><b>Reflection</b><br>'+esc(j)+'</div>':'')+
+      '<div style="display:flex;gap:8px;margin-top:16px;">'+(editable?'<button class="btn dlg-cancel" id="cvLiEdit">Edit</button>':'')+'<button class="btn btn-primary" id="cvLiClose">Close</button></div>';
+    document.body.appendChild(dlg); dlg.addEventListener('close',function(){dlg.remove();});
+    dlg.querySelector('#cvLiClose').onclick=function(){dlg.close();};
+    if(editable) dlg.querySelector('#cvLiEdit').onclick=function(){ dlg.close(); openCvLog(e.id); };
+    dlg.showModal();
+  }
+
+  function cvArchiveCurrent(){
+    var c=db.cravings;
+    db.cravingArchive.push({ id:'arc'+Date.now(), name:c.name||'My First 100 Cravings', startDate:c.startDate, endDate:todayKey(), count:cvCount(c), entries:c.entries.slice() });
+    db.cravings={ name:'My First 100 Cravings', startDate:null, entries:[] };
+    save(); renderCravingSheet(); renderCravingHome(); toast('Tracker saved to history',false);
+  }
+  function cvResetDialog(){
+    var dlg=document.createElement('dialog'); dlg.style.cssText='width:min(92vw,420px);border:0;border-radius:15px;padding:18px;';
+    dlg.innerHTML='<div style="font-family:var(--brand);font-weight:600;font-size:16px;color:var(--charcoal);">Reset tracker</div>'+
+      '<div class="s-date" style="margin-top:4px;line-height:1.5;">Your sobriety start date, streak, milestones, Growth Collection, daily records, and journal are not affected.</div>'+
+      '<div style="display:flex;flex-direction:column;gap:8px;margin-top:16px;">'+
+        '<button class="btn btn-primary" id="cvRsSave">Save current &amp; start fresh</button>'+
+        '<button class="btn dlg-cancel" id="cvRsWipe" style="color:var(--mauve);">Reset without saving</button>'+
+        '<button class="btn dlg-cancel" id="cvRsCancel">Cancel</button>'+
+      '</div>';
+    document.body.appendChild(dlg); dlg.addEventListener('close',function(){dlg.remove();});
+    dlg.querySelector('#cvRsCancel').onclick=function(){dlg.close();};
+    dlg.querySelector('#cvRsSave').onclick=function(){ dlg.close(); cvArchiveCurrent(); };
+    dlg.querySelector('#cvRsWipe').onclick=function(){ if(confirm('Permanently clear this tracker’s cravings? This cannot be undone. (Journal reflections stay in your journal.)')){ db.cravings={name:'My First 100 Cravings',startDate:null,entries:[]}; save(); renderCravingSheet(); renderCravingHome(); dlg.close(); toast('Tracker reset',false); } };
+    dlg.showModal();
+  }
+
+  function cvMiniGridHTML(a){
+    var n=Math.min(CRAVE_CAP,(a.entries||[]).filter(function(e){return e.resolved;}).length), s='<div class="cv-mini-grid">';
+    for(var i=0;i<CRAVE_CAP;i++) s+='<i style="background:'+(i<n?'#9cb29b':'#e7ece6')+'"></i>';
+    return s+'</div>';
+  }
+  function cvHistoryDialog(){
+    var arcs=db.cravingArchive||[];
+    var dlg=document.createElement('dialog'); dlg.style.cssText='width:min(94vw,460px);max-height:88vh;overflow:auto;border:0;border-radius:15px;padding:18px;';
+    var html='<div style="font-family:var(--brand);font-weight:600;font-size:16px;color:var(--charcoal);">Saved trackers</div>';
+    if(!arcs.length) html+='<div class="goals-empty" style="margin-top:10px;">No saved trackers yet.</div>';
+    else html+=arcs.slice().reverse().map(function(a){ return '<div class="cv-hist-item" data-id="'+a.id+'"><h4>'+esc(a.name)+'</h4><div class="s-date">'+(a.startDate?fmtLong(a.startDate):'—')+' – '+(a.endDate?fmtLong(a.endDate):'—')+' · '+a.count+' navigated</div>'+cvMiniGridHTML(a)+'</div>'; }).join('');
+    html+='<div style="margin-top:16px;"><button class="btn btn-primary" id="cvHistClose" style="width:100%;">Close</button></div>';
+    dlg.innerHTML=html; document.body.appendChild(dlg); dlg.addEventListener('close',function(){dlg.remove();});
+    dlg.querySelector('#cvHistClose').onclick=function(){dlg.close();};
+    Array.prototype.forEach.call(dlg.querySelectorAll('.cv-hist-item'),function(it){ it.addEventListener('click',function(){ var a=(db.cravingArchive||[]).filter(function(x){return x.id===it.getAttribute('data-id');})[0]; if(a){ dlg.close(); cvArchiveDetail(a); } }); });
+    dlg.showModal();
+  }
+  function cvArchiveDetail(a){
+    var dlg=document.createElement('dialog'); dlg.style.cssText='width:min(94vw,460px);max-height:88vh;overflow:auto;border:0;border-radius:15px;padding:18px;';
+    dlg.innerHTML='<div style="font-family:var(--brand);font-weight:600;font-size:16px;color:var(--charcoal);">'+esc(a.name)+'</div><div class="s-date" style="margin-top:4px;">'+(a.startDate?fmtLong(a.startDate):'—')+' – '+(a.endDate?fmtLong(a.endDate):'—')+' · '+a.count+' navigated</div><div class="cv-grid" id="cvArcGrid"></div><div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;"><button class="meeting-link" id="cvArcImg" style="text-align:left;cursor:pointer;">Save as image</button><button class="meeting-link" id="cvArcRename" style="text-align:left;cursor:pointer;">Rename</button><button class="meeting-link" id="cvArcDel" style="text-align:left;cursor:pointer;color:var(--mauve);">Delete</button><button class="btn btn-primary" id="cvArcClose" style="width:100%;margin-top:4px;">Close</button></div>';
+    document.body.appendChild(dlg); dlg.addEventListener('close',function(){dlg.remove();});
+    var leaves=(a.entries||[]).filter(function(e){return e.resolved;}).sort(function(x,y){return (x.resolvedTs||x.ts)-(y.resolvedTs||y.ts);});
+    var grid=dlg.querySelector('#cvArcGrid'); grid.innerHTML=cvGridHTML(leaves.length,true);
+    Array.prototype.forEach.call(grid.querySelectorAll('.cv-leaf.earned'),function(el){ el.addEventListener('click',function(){ var e=leaves[+el.getAttribute('data-i')]; if(e) cvLeafInfoDialog(e,+el.getAttribute('data-i'),false); }); });
+    dlg.querySelector('#cvArcClose').onclick=function(){dlg.close();};
+    dlg.querySelector('#cvArcImg').onclick=function(){ cvImageDialog(a); };
+    dlg.querySelector('#cvArcRename').onclick=function(){ var nm=prompt('Rename tracker',a.name); if(nm&&nm.trim()){ a.name=nm.trim(); save(); dlg.close(); cvArchiveDetail(a); } };
+    dlg.querySelector('#cvArcDel').onclick=function(){ if(confirm('Delete this saved tracker permanently?')){ db.cravingArchive=db.cravingArchive.filter(function(x){return x.id!==a.id;}); save(); dlg.close(); } };
+    dlg.showModal();
+  }
+
+  // Image export (white bg, branding, title, range, count, 100-leaf grid + numbers; no private notes)
+  function cvDrawLeaf(ctx,cx,cy,size,earned){
+    ctx.save(); ctx.translate(cx-size/2,cy-size/2); ctx.scale(size/24,size/24);
+    var p=new Path2D('M20 4C9 5 4 11 4 18c0 .9 .2 1.8 .6 2.6C11 20 20 15 20 4Z');
+    ctx.fillStyle=earned?'#9cb29b':'#e7ece6'; ctx.fill(p);
+    if(earned){ var v=new Path2D('M6.5 18.5C10 13 14 9 18.5 6.5'); ctx.strokeStyle='rgba(255,255,255,0.65)'; ctx.lineWidth=1.2; ctx.lineCap='round'; ctx.stroke(v); }
+    ctx.restore();
+  }
+  function cvBuildCanvas(src){
+    var W=1080,H=1300,cv=document.createElement('canvas');cv.width=W;cv.height=H;var ctx=cv.getContext('2d');
+    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);ctx.textAlign='center';
+    ctx.fillStyle='#697a95';ctx.font='700 46px Poppins, sans-serif';ctx.fillText('ClearDays',W/2,96);
+    ctx.fillStyle='#525b64';ctx.font='600 40px Poppins, sans-serif';ctx.fillText(src.name||'My First 100 Cravings',W/2,158);
+    var range=(src.startDate?fmtLong(src.startDate):'—')+(src.endDate?(' – '+fmtLong(src.endDate)):(src.startDate?' – present':''));
+    ctx.fillStyle='#8a949d';ctx.font='400 28px Poppins, sans-serif';ctx.fillText(range,W/2,202);
+    var n=Math.min(CRAVE_CAP,(src.entries||[]).filter(function(e){return e.resolved;}).length);
+    ctx.fillStyle='#4f6977';ctx.font='600 30px Poppins, sans-serif';ctx.fillText(n+' of 100 cravings navigated',W/2,250);
+    var cols=10,pad=100,gw=W-pad*2,cell=gw/cols,top=315,leaf=cell*0.6;
+    for(var idx=0;idx<CRAVE_CAP;idx++){ var r=Math.floor(idx/cols),c=idx%cols,cx=pad+c*cell+cell/2,cy=top+r*cell+cell/2;
+      cvDrawLeaf(ctx,cx,cy-8,leaf,idx<n);
+      ctx.fillStyle='#9aa4ad';ctx.font='400 17px Poppins, sans-serif';ctx.fillText(''+(idx+1),cx,cy+cell/2-4); }
+    ctx.fillStyle='#8a949d';ctx.font='italic 300 24px Poppins, sans-serif';ctx.fillText('Every clear day counts.',W/2,H-40);
+    return cv;
+  }
+  function cvImageDialog(src){
+    var cv=cvBuildCanvas(src);
+    var dlg=document.createElement('dialog');dlg.style.cssText='width:min(94vw,460px);max-height:90vh;border:0;border-radius:15px;padding:15px;overflow:auto';
+    var title=document.createElement('p');title.style.cssText='font-size:12.5px;color:var(--muted);margin-bottom:10px;';title.textContent='Preview — your craving tracker.';dlg.appendChild(title);
+    cv.style.cssText='width:100%;height:auto;border-radius:10px;border:1px solid var(--line)';dlg.appendChild(cv);
+    var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:10px';
+    var close=document.createElement('button');close.className='btn dlg-cancel';close.textContent='Cancel';close.onclick=function(){dlg.close();};
+    var dl=document.createElement('button');dl.className='btn btn-primary';dl.textContent='Save / share';
+    row.appendChild(close);row.appendChild(dl);dlg.appendChild(row);
+    document.body.appendChild(dlg);dlg.addEventListener('close',function(){dlg.remove();});dlg.showModal();
+    try{ cv.toBlob(function(blob){ if(!blob){dl.disabled=true;return;} dl.onclick=function(){ var name='cleardays-cravings.png',file=new File([blob],name,{type:'image/png'}); if(navigator.canShare&&navigator.canShare({files:[file]})) navigator.share({files:[file],title:'ClearDays'}).catch(function(){}); else downloadBlob(blob,name); dlg.close(); }; },'image/png'); }
+    catch(e){ dl.textContent='Save image'; dl.onclick=function(){ try{ var u=cv.toDataURL('image/png'),a=document.createElement('a');a.href=u;a.download='cleardays-cravings.png';a.click(); }catch(_){ toast('Long-press the image to save',false); } dlg.close(); }; }
+  }
+
+  document.getElementById('cravingOpen').onclick=openCraving;
+  document.getElementById('cvClose').onclick=closeCraving;
+  document.getElementById('cvOverlay').onclick=closeCraving;
+  document.getElementById('cvLogBtn').onclick=function(){ openCvLog(null); };
+  document.getElementById('cvLogClose').onclick=closeCvLog;
+  document.getElementById('cvLogOverlay').onclick=closeCvLog;
+  document.getElementById('cvImageBtn').onclick=function(){ cvImageDialog(db.cravings); };
+  document.getElementById('cvHistoryBtn').onclick=cvHistoryDialog;
+  document.getElementById('cvResetBtn').onclick=cvResetDialog;
+  document.getElementById('cvRenameBtn').onclick=function(){ var name=prompt('Rename this tracker',db.cravings.name||'My First 100 Cravings'); if(name==null)return; name=name.trim(); if(!name)return; db.cravings.name=name; save(); renderCravingSheet(); renderCravingHome(); };
+
   // ---------- Milestones ----------
   // Two separate kinds of accomplishment, merged into one chronological list:
   // fixed day-counts (N completed clear days) AND calendar anniversaries (real dates
@@ -1604,7 +1951,7 @@
       var left = nm.d - cd;
       var mDate = aA ? addDays(aA, nm.d) : null;
       // Three distinct concepts: celebratory milestone, next visual plant change, next new collectible.
-      var gs = nextGrowthStage(cd), nd = nextDiscovery(cd);
+      var gs = nextGrowthStage(cd);
       function awayLine(days, date){ return '<div class="ms-sub">' + days + (days === 1 ? " day" : " days") + " away" + (showDates && date ? " · " + fmtLong(date) : "") + '</div>'; }
       var html =
         '<div class="ms-top"><span>Next milestone</span><b>' + nm.ico + " " + nm.name + '</b></div>' +
@@ -1612,7 +1959,6 @@
         '<div class="ms-note">Progress since your last milestone</div>' +
         '<div class="ms-sub">' + left + (left === 1 ? " day" : " days") + " away · " + nm.meaning + (showDates && mDate ? " · " + fmtLong(mDate) : "") + '</div>';
       if (gs) html += '<div class="ms-split"><div class="ms-top"><span>Next growth stage</span><b>🌱 ' + gs.label + '</b></div>' + awayLine(gs.days, gs.date) + '</div>';
-      if (nd && (!gs || nd.v !== gs.v)) html += '<div class="ms-split"><div class="ms-top"><span>Next discovery</span><b>🌿 ' + nd.label + '</b></div>' + awayLine(nd.days, nd.date) + '</div>';
       nextBox.innerHTML = html;
     } else {
       nextBox.innerHTML = '<div class="ms-top"><span>Every milestone reached</span><b>🌲 5 years+</b></div>' +
@@ -2418,7 +2764,7 @@
   function applyPrivacy(){document.body.classList.toggle("privacy",!!db.privacy);document.getElementById("privacyToggle").checked=!!db.privacy;document.getElementById("discreetToggle").checked=!!db.discreet;document.title=db.discreet?"Daily Notes":"ClearDays";document.querySelector(".brand").textContent=db.discreet?"Daily Notes":"ClearDays";}
   document.getElementById("privacyToggle").onchange=function(){db.privacy=this.checked;save();applyPrivacy();};
   document.getElementById("discreetToggle").onchange=function(){db.discreet=this.checked;save();applyPrivacy();};
-  var VERSION="1.4.1";
+  var VERSION="1.5.0";
   async function checkUpdate(manual){try{var res=await fetch("./version.json?t="+Date.now(),{cache:"no-store"});if(!res.ok)throw Error();var latest=await res.json();if(latest.version!==VERSION){var el=document.getElementById("releaseNotice");el.hidden=false;el.textContent="A different ClearDays version is available. Back up, then reopen or refresh the app.";}else if(manual)alert("ClearDays is up to date ("+VERSION+").");}catch(e){if(manual)alert("Could not check for updates. Check connection or GitHub deployment.");}}
   document.getElementById("checkUpdate").onclick=function(){checkUpdate(true);};
   // Growth artwork uses completed sobriety days; day zero is the planted seed.
@@ -2494,7 +2840,7 @@
   document.getElementById('growthOpen').onclick=openGrowth;document.getElementById('growthClose').onclick=closeGrowth;document.getElementById('growthOverlay').onclick=closeGrowth;document.getElementById('growthFromSettings').onclick=function(){closeSettings();openGrowth();};
   [['growthSurprise','surprise'],['growthDates','dates'],['growthHomeToggle','home']].forEach(function(pair){document.getElementById(pair[0]).onchange=function(){db.growth[pair[1]]=this.checked;save();renderMilestones();renderGrowth();};});
 
-  function renderAll() { renderHero(); renderGoals(); renderCalendar(); renderMilestones(); recordGrowth(true); renderGrowth(); }
+  function renderAll() { renderHero(); renderGoals(); renderCalendar(); renderMilestones(); recordGrowth(true); renderGrowth(); renderCravingHome(); }
   // Keep the first-day hourly growth + countdown live while open, and refresh fully on return.
   setInterval(function(){ if (!document.hidden) { renderHero(); renderMilestones(); } }, 30000);
   document.addEventListener("visibilitychange", function(){ if (!document.hidden) renderAll(); });
